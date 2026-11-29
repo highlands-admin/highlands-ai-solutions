@@ -267,3 +267,192 @@ document.querySelectorAll('.hero-mock .chip').forEach((chip) => {
     if (e.key === 'ArrowRight') show(current + 1);
   });
 })();
+
+// Solutions menu: brand-panel preview + gliding highlight
+//  - menu open, nothing hovered: a reel plays through every solution in turn
+//  - product hovered: that product's own screenshots play one after another
+document.querySelectorAll('.nav-mega').forEach((menu) => {
+  const panel = menu.querySelector('.nav-mega-panel');
+  const grid = menu.querySelector('.nav-mega-grid');
+  const items = [...menu.querySelectorAll('.nav-dd-item')];
+  if (!panel || !grid) return;
+
+  const eyebrow = panel.querySelector('[data-p="eyebrow"]');
+  const title = panel.querySelector('[data-p="title"]');
+  const text = panel.querySelector('[data-p="text"]');
+  const visual = panel.querySelector('.nav-mega-visual');
+  const shots = panel.querySelectorAll('.nav-mega-shot');
+  const mono = panel.querySelector('.nav-mega-mono');
+  const caption = panel.querySelector('.nav-mega-caption');
+  const initial = { eyebrow: eyebrow.textContent, title: title.innerHTML, text: text.textContent };
+  const SLIDE_MS = 2600;
+  const REEL_MS = 2200;
+  const imgsOf = (item) => (item.dataset.imgs ? item.dataset.imgs.split('|') : []);
+  const plain = (html) => { const t = document.createElement('textarea'); t.innerHTML = html; return t.value; };
+
+  // Fetch each product's first frame the first time the menu is approached
+  let preloaded = false;
+  const preload = () => {
+    if (preloaded) return;
+    preloaded = true;
+    items.forEach((item) => { const [first] = imgsOf(item); if (first) new Image().src = first; });
+  };
+
+  // Every new playback gets a session id; late image loads from an old session are ignored,
+  // so one product's screenshot can never appear under another product's name.
+  let session = 0;
+  let timer = null;
+  let front = 0;
+  const stop = () => { session += 1; clearTimeout(timer); timer = null; };
+  const clearShots = () => shots.forEach((img) => img.classList.remove('is-active'));
+
+  const showImage = (src, id, done) => {
+    const next = shots[1 - front];
+    const reveal = () => {
+      if (id !== session) return;
+      next.onload = null;
+      shots[front].classList.remove('is-active');
+      void next.offsetWidth; // restart the drift animation
+      next.classList.add('is-active');
+      front = 1 - front;
+      visual.dataset.state = 'shot';
+      done();
+    };
+    next.onload = reveal;
+    next.src = src;
+    if (next.complete && next.naturalWidth) reveal();
+  };
+  const showMono = (word, done) => {
+    clearShots();
+    mono.textContent = word;
+    visual.dataset.state = 'mono';
+    mono.classList.remove('is-in');
+    void mono.offsetWidth;
+    mono.classList.add('is-in');
+    done();
+  };
+  // The line under the image: name, "n / total", and a progress track for the current frame
+  const setCaption = (name, index, total, ms) => {
+    caption.querySelector('.cap-name').textContent = name;
+    caption.querySelector('.cap-count').innerHTML =
+      total > 1 ? `<b>${String(index + 1).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}` : '';
+    caption.classList.toggle('no-track', total < 2);
+    caption.style.setProperty('--slide', `${ms}ms`);
+    caption.classList.remove('is-in');
+    void caption.offsetWidth; // restart the text rise + track fill
+    caption.classList.add('is-in');
+  };
+
+  // Hovered product: its own screenshots, one after another
+  const playProduct = (item) => {
+    stop();
+    const id = session;
+    visual.dataset.mode = 'product';
+    items.forEach((el) => el.classList.remove('is-reel'));
+    const list = imgsOf(item);
+    const name = plain(item.dataset.name);
+    if (!list.length) { setCaption(name, 0, 1, SLIDE_MS); showMono(item.dataset.mono || '', () => {}); return; }
+    clearShots(); // never leave a previous product's frame on screen while this one loads
+    visual.dataset.state = 'loading';
+    list.slice(1).forEach((src) => { new Image().src = src; });
+    let i = 0;
+    if (list.length < 2) setCaption(name, 0, 1, SLIDE_MS);
+    const step = () => showImage(list[i], id, () => {
+      if (list.length > 1) setCaption(name, i, list.length, SLIDE_MS);
+      if (list.length > 1) timer = setTimeout(() => { i = (i + 1) % list.length; step(); }, SLIDE_MS);
+    });
+    step();
+  };
+
+  // Nothing hovered: a reel through every solution
+  const playReel = () => {
+    stop();
+    const id = session;
+    visual.dataset.mode = 'reel';
+    let i = 0;
+    const step = () => {
+      if (id !== session) return;
+      const item = items[i];
+      const [first] = imgsOf(item);
+      const next = () => {
+        items.forEach((el) => el.classList.toggle('is-reel', el === item));
+        setCaption(plain(item.dataset.name), i, items.length, REEL_MS);
+        timer = setTimeout(() => { i = (i + 1) % items.length; step(); }, REEL_MS);
+      };
+      if (first) showImage(first, id, next);
+      else showMono(item.dataset.mono || '', next);
+    };
+    step();
+  };
+
+  let shown = null;
+  const swapCopy = (key, apply) => {
+    if (shown === key) return;
+    shown = key;
+    apply();
+    panel.classList.remove('is-swapping');
+    void panel.offsetWidth; // restart the fade
+    panel.classList.add('is-swapping');
+  };
+  const show = (item) => {
+    if (shown === item) return;
+    swapCopy(item, () => {
+      eyebrow.textContent = item.dataset.cat;
+      title.textContent = item.dataset.name;
+      text.textContent = item.dataset.blurb;
+    });
+    playProduct(item);
+  };
+  const reset = () => {
+    swapCopy(null, () => {
+      eyebrow.textContent = initial.eyebrow;
+      title.innerHTML = initial.title;
+      text.textContent = initial.text;
+    });
+    playReel();
+  };
+
+  const trigger = menu.closest('.nav-has-dropdown');
+  const desktop = window.matchMedia('(min-width: 1101px)');
+  if (trigger) {
+    trigger.addEventListener('mouseenter', () => {
+      preload();
+      if (desktop.matches && shown === null && visual.dataset.mode !== 'reel') playReel();
+    });
+    trigger.addEventListener('focusin', preload);
+    trigger.addEventListener('mouseleave', () => {
+      stop(); // pause everything while the menu is closed, and reopen on the reel
+      visual.dataset.mode = '';
+      items.forEach((el) => el.classList.remove('is-reel'));
+      shown = null;
+      eyebrow.textContent = initial.eyebrow;
+      title.innerHTML = initial.title;
+      text.textContent = initial.text;
+    });
+  }
+
+  // One highlight that glides to whichever product is hovered
+  const hl = document.createElement('span');
+  hl.className = 'nav-mega-hl';
+  hl.setAttribute('aria-hidden', 'true');
+  grid.prepend(hl);
+  const moveHighlight = (item) => {
+    const g = grid.getBoundingClientRect();
+    const r = item.getBoundingClientRect();
+    if (!grid.classList.contains('has-hl')) {
+      hl.style.transition = 'none'; // first appearance: place it, don't slide in from 0,0
+      requestAnimationFrame(() => { hl.style.transition = ''; });
+    }
+    hl.style.width = `${r.width}px`;
+    hl.style.height = `${r.height}px`;
+    hl.style.transform = `translate(${r.left - g.left}px, ${r.top - g.top}px)`;
+    grid.classList.add('has-hl');
+  };
+
+  items.forEach((item) => {
+    item.addEventListener('mouseenter', () => { show(item); moveHighlight(item); });
+    item.addEventListener('focus', () => show(item));
+  });
+  grid.addEventListener('mouseleave', () => grid.classList.remove('has-hl'));
+  menu.addEventListener('mouseleave', () => { if (trigger && trigger.matches(':hover')) reset(); });
+});
