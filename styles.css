@@ -201,7 +201,8 @@ p { margin: 0; color: var(--ink-2); }
   display: inline-block;
 }
 .nav-item:hover .caret,
-.nav-item:focus-within .caret { transform: rotate(180deg); }
+.nav-item:focus-within .caret,
+.nav-item.is-open .caret { transform: rotate(180deg); }
 
 .nav-dropdown {
   position: absolute;
@@ -265,6 +266,7 @@ p { margin: 0; color: var(--ink-2); }
 /* Lift the header over the embedded chat widget only while the menu is open */
 .site-header:has(.nav-has-dropdown:hover),
 .site-header:has(.nav-has-dropdown:focus-within),
+.site-header:has(.nav-has-dropdown.is-open),
 .site-header:has(.site-nav.is-open) { z-index: 1000000; }
 
 /* Anchor the menu to the full nav pill rather than the trigger */
@@ -291,7 +293,20 @@ p { margin: 0; color: var(--ink-2); }
     0 0 0 1px rgba(29, 49, 72, 0.06);
 }
 .nav-item:hover .nav-dropdown.nav-mega,
-.nav-item:focus-within .nav-dropdown.nav-mega { transform: translateY(0); }
+.nav-item:focus-within .nav-dropdown.nav-mega,
+.nav-item.is-open .nav-dropdown.nav-mega {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.nav-item.is-open > .nav-trigger { color: var(--brand-deep); background: var(--brand-soft); }
+/* clicked shut: stays closed while the pointer is still on it */
+.nav-item.is-dismissed .nav-dropdown.nav-mega {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+}
+.nav-item.is-dismissed .caret { transform: none; }
 /* hover bridge from the trigger down into the panel */
 .nav-dropdown.nav-mega::before {
   content: '';
@@ -535,7 +550,9 @@ p { margin: 0; color: var(--ink-2); }
 .nav-item:hover .nav-mega .nav-dd-item,
 .nav-item:hover .nav-mega .nav-mega-label,
 .nav-item:focus-within .nav-mega .nav-dd-item,
-.nav-item:focus-within .nav-mega .nav-mega-label {
+.nav-item:focus-within .nav-mega .nav-mega-label,
+.nav-item.is-open .nav-mega .nav-dd-item,
+.nav-item.is-open .nav-mega .nav-mega-label {
   opacity: 1;
   translate: 0 0;
   transition-delay: calc(var(--i, 0) * 22ms + 60ms), calc(var(--i, 0) * 22ms + 60ms), 0ms;

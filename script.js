@@ -414,21 +414,60 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
 
   const trigger = menu.closest('.nav-has-dropdown');
   const desktop = window.matchMedia('(min-width: 1101px)');
-  if (trigger) {
-    trigger.addEventListener('mouseenter', () => {
-      preload();
-      if (desktop.matches && shown === null && visual.dataset.mode !== 'reel') playReel();
-    });
+  const clickable = window.matchMedia('(min-width: 961px)'); // below this the menu lives inside the mobile nav
+  const link = trigger && trigger.querySelector('.nav-trigger');
+  const isPinned = () => trigger.classList.contains('is-open');
+  const startPreview = () => {
+    preload();
+    if (desktop.matches && shown === null && visual.dataset.mode !== 'reel') playReel();
+  };
+  const stopPreview = () => {
+    stop(); // pause everything while the menu is closed, and reopen on the reel
+    visual.dataset.mode = '';
+    items.forEach((el) => el.classList.remove('is-reel'));
+    shown = null;
+    eyebrow.textContent = initial.eyebrow;
+    title.innerHTML = initial.title;
+    text.textContent = initial.text;
+  };
+  const setPinned = (open) => {
+    trigger.classList.toggle('is-open', open);
+    link.setAttribute('aria-expanded', String(open));
+    if (open) { trigger.classList.remove('is-dismissed'); startPreview(); return; }
+    if (trigger.contains(document.activeElement)) document.activeElement.blur();
+    // closed on purpose: stay closed even though the pointer is still over it, until it leaves
+    if (trigger.matches(':hover')) trigger.classList.add('is-dismissed');
+    stopPreview();
+  };
+  if (trigger && link) {
+    trigger.addEventListener('mouseenter', () => { if (!trigger.classList.contains('is-dismissed')) startPreview(); });
     trigger.addEventListener('focusin', preload);
     trigger.addEventListener('mouseleave', () => {
-      stop(); // pause everything while the menu is closed, and reopen on the reel
-      visual.dataset.mode = '';
-      items.forEach((el) => el.classList.remove('is-reel'));
-      shown = null;
-      eyebrow.textContent = initial.eyebrow;
-      title.innerHTML = initial.title;
-      text.textContent = initial.text;
+      trigger.classList.remove('is-dismissed');
+      if (!isPinned()) stopPreview();
     });
+
+    // Clicking "Solutions" keeps the menu open (instead of jumping to #solutions)
+    link.addEventListener('click', (e) => {
+      if (!clickable.matches) return;
+      e.preventDefault();
+      setPinned(!isPinned());
+    });
+    // ...until a click outside it, or Escape
+    document.addEventListener('click', (e) => {
+      if (isPinned() && !trigger.contains(e.target)) setPinned(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (isPinned() || trigger.contains(document.activeElement))) {
+        setPinned(false);
+        link.focus({ preventScroll: true });
+        link.blur();
+      }
+    });
+    // choosing a product closes it
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
+      if (isPinned()) trigger.classList.remove('is-open');
+    }));
   }
 
   // One highlight that glides to whichever product is hovered
