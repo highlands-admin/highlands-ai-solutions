@@ -306,14 +306,64 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   const stop = () => { session += 1; clearTimeout(timer); timer = null; };
   const clearShots = () => shots.forEach((img) => img.classList.remove('is-active'));
 
+  // The screenshots play in one fixed-size browser window. Each screenshot covers the screen
+  // at its own proportions, then pans slowly so the part that doesn't fit comes into view,
+  // while a cursor glides to a spot and clicks, like a short product demo.
+  const win = document.createElement('span');
+  win.className = 'nav-mega-window';
+  win.innerHTML = '<span class="win-bar"><i></i><i></i><i></i><b></b></span><span class="win-screen"></span>'
+    + '<span class="win-shine"></span><span class="win-load"></span>'
+    + '<span class="win-cursor"><svg viewBox="0 0 16 16"><path d="M2 1.5 13.5 9 8 9.6 5.4 14.6Z" fill="#fff" stroke="#16323b" stroke-width="1.3" stroke-linejoin="round"/></svg></span>';
+  const screen = win.querySelector('.win-screen');
+  const cursor = win.querySelector('.win-cursor');
+  const address = win.querySelector('.win-bar b');
+  shots.forEach((img) => screen.appendChild(img));
+  visual.appendChild(win);
+  const BAR = 14;
+  const WIN_RATIO = 1.75; // screen shape, close to the screenshots' own
+  let winW = 0;
+  let winH = 0;
+  const fitWindow = () => {
+    const W = visual.clientWidth;
+    const H = visual.clientHeight;
+    if (!W || !H) return;
+    winW = Math.floor(Math.min(W, (H - BAR) * WIN_RATIO));
+    winH = Math.round(winW / WIN_RATIO) + BAR;
+    win.style.width = `${winW}px`;
+    win.style.height = `${winH}px`;
+    win.style.top = `${Math.max(0, Math.round((H - winH) / 2))}px`;
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(fitWindow).observe(visual);
+  const replay = (cls) => { win.classList.remove(cls); void win.offsetWidth; win.classList.add(cls); };
+  // Cover the screen with the image at its own ratio and pan across whatever overflows
+  const frame = (img, ms) => {
+    const sw = winW;
+    const sh = winH - BAR;
+    const r = img.naturalWidth / img.naturalHeight;
+    const w = Math.max(sw, Math.ceil(sh * r));
+    const h = Math.max(sh, Math.ceil(sw / r));
+    img.style.width = `${w}px`;
+    img.style.height = `${h}px`;
+    img.style.setProperty('--pan-x', `${sw - w}px`);
+    img.style.setProperty('--pan-y', `${sh - h}px`);
+    img.style.setProperty('--pan-ms', `${Math.max(1200, ms - 500)}ms`);
+    win.style.setProperty('--load-ms', `${ms}ms`);
+    cursor.style.setProperty('--cx', `${Math.round(sw * (0.3 + Math.random() * 0.5))}px`);
+    cursor.style.setProperty('--cy', `${Math.round(BAR + sh * (0.3 + Math.random() * 0.45))}px`);
+  };
+
   const showImage = (src, id, done) => {
     const next = shots[1 - front];
     const reveal = () => {
       if (id !== session) return;
       next.onload = null;
+      fitWindow();
+      frame(next, visual.dataset.mode === 'reel' ? REEL_MS : SLIDE_MS);
+      if (visual.dataset.state !== 'shot') replay('is-enter'); // window tips in when it first appears
       shots[front].classList.remove('is-active');
-      void next.offsetWidth; // restart the drift animation
+      void next.offsetWidth; // restart the wipe animation
       next.classList.add('is-active');
+      replay('is-new');
       front = 1 - front;
       visual.dataset.state = 'shot';
       done();
@@ -348,12 +398,14 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     stop();
     const id = session;
     visual.dataset.mode = 'product';
+    address.textContent = '';
     items.forEach((el) => el.classList.remove('is-reel'));
     const list = imgsOf(item);
     const name = plain(item.dataset.name);
     if (!list.length) { setCaption(name, 0, 1, SLIDE_MS); showMono(item.dataset.mono || '', () => {}); return; }
     clearShots(); // never leave a previous product's frame on screen while this one loads
     visual.dataset.state = 'loading';
+    win.classList.remove('is-enter');
     list.slice(1).forEach((src) => { new Image().src = src; });
     let i = 0;
     if (list.length < 2) setCaption(name, 0, 1, SLIDE_MS);
@@ -374,6 +426,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
       if (id !== session) return;
       const item = items[i];
       const [first] = imgsOf(item);
+      address.textContent = plain(item.dataset.name);
       const next = () => {
         items.forEach((el) => el.classList.toggle('is-reel', el === item));
         setCaption(plain(item.dataset.name), i, items.length, REEL_MS);

@@ -393,23 +393,139 @@ p { margin: 0; color: var(--ink-2); }
   0%, 70%, 100% { transform: scale(1); }
   35%           { transform: scale(0.82); }
 }
-.nav-mega-shot {
-  inset: 0;
+/* Screenshots play inside one fixed-size browser window. Each screenshot fills it
+   and slowly pans across, so the whole image is seen; a cursor "uses" the app. */
+.nav-mega-visual[data-state="shot"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.nav-mega-window {
+  left: 50%; top: 0;                /* script.js sets a fixed size and centres it */
   width: 100%; height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  display: flex; flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 22px 40px -18px rgba(0, 0, 0, 0.7),
+    0 0 46px -8px rgba(94, 234, 212, 0.35);
   opacity: 0;
-  transform: scale(1.08);
+  transform: translateX(-50%) scale(0.96);
+  transition:
+    opacity 420ms var(--ease),
+    transform 600ms var(--ease),
+    top 520ms var(--ease);
 }
-/* slideshow: the active frame fades in and drifts slowly (Ken Burns) */
-.nav-mega-visual[data-state="shot"] .nav-mega-shot.is-active {
+.nav-mega-visual[data-state="shot"] .nav-mega-window {
   opacity: 1;
-  transform: scale(1);
-  animation: megaKen 3.4s linear forwards;
+  transform: translateX(-50%);
+  animation: megaGlow 3.6s ease-in-out infinite;
 }
-@keyframes megaKen {
-  from { transform: scale(1.06); }
-  to   { transform: scale(1); }
+@keyframes megaGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,0.22), 0 22px 40px -18px rgba(0,0,0,0.7), 0 0 40px -10px rgba(94,234,212,0.25); }
+  50%      { box-shadow: 0 0 0 1px rgba(255,255,255,0.3),  0 22px 40px -18px rgba(0,0,0,0.7), 0 0 56px -4px  rgba(94,234,212,0.5); }
+}
+/* switching product: the window tips forward in 3D and settles flat */
+.nav-mega-visual[data-state="shot"] .nav-mega-window.is-enter { animation: megaTilt 820ms var(--ease) both, megaGlow 3.6s ease-in-out 820ms infinite; }
+@keyframes megaTilt {
+  from { opacity: 0; transform: translateX(-50%) translateY(14px) perspective(700px) rotateX(18deg) scale(0.92); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) perspective(700px) rotateX(0) scale(1); }
+}
+.win-bar {                          /* browser chrome: three dots and an address pill */
+  flex: none;
+  display: flex; align-items: center; gap: 3px;
+  height: 14px;
+  padding: 0 7px;
+  background: linear-gradient(#f4f7f8, #e8eef0);
+  border-bottom: 1px solid #dfe6e9;
+}
+.win-bar i { width: 5px; height: 5px; border-radius: 50%; background: #c9d3d7; }
+.win-bar i:first-child { background: var(--brand); }
+.win-bar b {                        /* address pill: shows the product name during the reel */
+  width: 46%; height: 9px; margin: 0 auto;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dfe6e9;
+  font-size: 6px; font-weight: 600; line-height: 9px;
+  letter-spacing: 0.02em;
+  color: #47606a;
+  text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.win-load {                         /* page-load line under the chrome, timed to the slide */
+  position: absolute; left: 0; right: 0; top: 13px; z-index: 3;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand), #5EEAD4);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.nav-mega-window.is-new .win-load { animation: megaDot var(--load-ms, 2200ms) linear forwards; }
+.win-screen { position: relative; flex: 1 1 auto; overflow: hidden; background: #f3f6f7; }
+.nav-mega-shot {
+  position: absolute; left: 0; top: 0;
+  width: 100%; height: 100%;        /* script.js sizes it to cover the screen at its own ratio */
+  max-width: none;
+  object-fit: fill;
+  opacity: 0;
+  transition: opacity 200ms linear 700ms; /* the old frame stays under the wipe, then goes */
+}
+/* each new screenshot wipes in from the right while a light sweep crosses the window,
+   then pans to reveal the part that doesn't fit */
+.nav-mega-visual[data-state="shot"] .nav-mega-shot.is-active {
+  z-index: 1;
+  opacity: 1;
+  transition-delay: 0ms;
+  animation:
+    megaWipe 760ms var(--ease) both,
+    megaPan var(--pan-ms, 2000ms) cubic-bezier(0.45, 0, 0.35, 1) 450ms both;
+}
+@keyframes megaWipe {
+  from { clip-path: inset(0 0 0 100%); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes megaPan {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)); }
+}
+.win-shine {
+  position: absolute; inset: 0; z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.6) 50%, transparent 62%);
+  transform: translateX(-130%);
+}
+.nav-mega-window.is-new .win-shine { animation: megaShine 900ms var(--ease) both; }
+@keyframes megaShine {
+  from { transform: translateX(130%); }
+  to   { transform: translateX(-130%); }
+}
+/* a cursor glides to a spot on each screen and clicks it */
+.win-cursor {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  width: 13px; height: 13px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(var(--cx, 70%), var(--cy, 70%));
+  transition: transform 1100ms cubic-bezier(0.65, 0, 0.25, 1) 250ms, opacity 300ms var(--ease);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+.nav-mega-visual[data-state="shot"] .win-cursor { opacity: 1; }
+.win-cursor svg { display: block; width: 100%; height: 100%; }
+.win-cursor::after {                /* click ripple at the tip */
+  content: '';
+  position: absolute; left: -7px; top: -7px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--brand);
+  opacity: 0;
+}
+.nav-mega-window.is-new .win-cursor::after { animation: megaClick 700ms var(--ease) 1350ms both; }
+@keyframes megaClick {
+  0%   { opacity: 0.9; transform: scale(0.3); }
+  100% { opacity: 0;   transform: scale(1.8); }
 }
 /* reel caption: one quiet line under the image — name, counter, progress track */
 .nav-mega-caption {
@@ -421,6 +537,8 @@ p { margin: 0; color: var(--ink-2); }
   transition: opacity 300ms var(--ease);
 }
 .nav-mega-visual[data-mode="reel"] + .nav-mega-caption { opacity: 1; }
+/* the window's address bar and load line now carry this, so the window keeps one size */
+.nav-mega-visual + .nav-mega-caption { display: none; }
 /* hovering a product: no caption — the screenshots take the full height */
 .nav-mega-visual[data-mode="product"] + .nav-mega-caption { display: none; }
 .nav-mega-caption.no-track .cap-track { opacity: 0; }
@@ -460,7 +578,7 @@ p { margin: 0; color: var(--ink-2); }
   transform-origin: left;
 }
 .nav-mega-caption.is-in .cap-track::after { animation: megaDot var(--slide, 2200ms) linear forwards; }
-.nav-mega-visual[data-mode="reel"] @keyframes megaDot {
+@keyframes megaDot {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
@@ -516,7 +634,13 @@ p { margin: 0; color: var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-mega-panel::before, .nav-mega-mark i,
-  .nav-mega-visual[data-state="shot"] .nav-mega-shot.is-active { animation: none; }
+  .nav-mega-visual[data-state="shot"] .nav-mega-shot.is-active,
+  .nav-mega-visual[data-state="shot"] .nav-mega-window,
+  .nav-mega-visual[data-state="shot"] .nav-mega-window.is-enter,
+  .nav-mega-window.is-new .win-shine,
+  .nav-mega-window.is-new .win-cursor::after,
+  .nav-mega-window.is-new .win-load { animation: none; }
+  .win-cursor { display: none; }
   .site-header .site-nav .nav-mega .nav-dd-item, .site-header .site-nav .nav-mega .nav-mega-label { translate: none; transition-duration: 0ms; }
 }
 
