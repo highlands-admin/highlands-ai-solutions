@@ -548,3 +548,362 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   grid.addEventListener('mouseleave', () => grid.classList.remove('has-hl'));
   menu.addEventListener('mouseleave', () => { if (trigger && trigger.matches(':hover')) reset(); });
 });
+
+// ==========================================================
+// Highlands CRM page (solutions/highlands-crm.html)
+// ==========================================================
+(function crmPage() {
+  if (!document.body.classList.contains('crm2-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const whenVisible = (el, onChange, threshold = 0.25) => {
+    if (!('IntersectionObserver' in window)) { onChange(true); return; }
+    new IntersectionObserver((entries) => onChange(entries.some((en) => en.isIntersecting)), { threshold }).observe(el);
+  };
+
+  // Hero: the live My Day screen. A new inquiry arrives, the count ticks up,
+  // and the first tour request gets accepted; then it all resets and plays again.
+  const app = document.querySelector('[data-crm-app]');
+  if (app) {
+    const count = app.querySelector('[data-crm-count]');
+    const stat = count.closest('.crm2-stat');
+    const base = parseInt(count.textContent, 10);
+    let timers = [];
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const play = () => {
+      at(900, () => {
+        app.classList.add('is-toast');
+        count.textContent = String(base + 1);
+        stat.classList.remove('is-bump'); void stat.offsetWidth; stat.classList.add('is-bump');
+      });
+      at(3000, () => app.classList.add('is-press'));
+      at(3350, () => { app.classList.remove('is-press'); app.classList.add('is-accepted'); });
+      at(5600, () => app.classList.remove('is-toast'));
+      at(8200, () => { app.classList.remove('is-accepted'); count.textContent = String(base); });
+      at(9200, play);
+    };
+    const stop = () => { timers.forEach(clearTimeout); timers = []; };
+    if (reduce) { app.classList.add('is-accepted'); }
+    else whenVisible(app, (on) => { stop(); if (on) play(); });
+
+    // the app tilts toward the pointer and straightens as you scroll
+    if (!reduce) {
+      const hero = app.closest('.crm2-hero');
+      const wide = window.matchMedia('(min-width: 1101px)');
+      let mx = 0, my = 0, frame = 0;
+      const render = () => {
+        frame = 0;
+        if (!wide.matches) { app.style.transform = ''; return; }
+        const p = Math.min(Math.max(window.scrollY / 560, 0), 1);
+        const ry = -8 * (1 - p) + mx * 4;
+        const rx = 3 * (1 - p) - my * 4;
+        app.style.transform = `rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
+      };
+      const queue = () => { if (!frame) frame = requestAnimationFrame(render); };
+      window.addEventListener('scroll', queue, { passive: true });
+      hero.addEventListener('mousemove', (e) => {
+        const r = hero.getBoundingClientRect();
+        mx = (e.clientX - r.left) / r.width - 0.5;
+        my = (e.clientY - r.top) / r.height - 0.5;
+        queue();
+      });
+      hero.addEventListener('mouseleave', () => { mx = 0; my = 0; queue(); });
+      wide.addEventListener('change', queue);
+    }
+  }
+
+  // Pipeline board: the Hayes family's card moves column to column, inquiry to move-in
+  const board = document.querySelector('[data-crm-board]');
+  if (board) {
+    const cols = [...board.querySelectorAll('.crm2-col')];
+    const slots = cols.map((c) => c.querySelector('.crm2-slot'));
+    const mover = board.querySelector('.crm2-mover');
+    const line = mover.querySelector('[data-mover-line]');
+    const score = mover.querySelector('[data-mover-score]');
+    const steps = [
+      ['Website · Schedule a Tour', 'New'],
+      ['First call logged', 'Warm'],
+      ['Tour Saturday 10:30 AM', 'Warm'],
+      ['Follow-up call booked', 'Hot'],
+      ['Deposit received · Suite 204', 'Hot'],
+      ['Welcome home', 'Moved in'],
+    ];
+    let i = 0;
+    let timer = null;
+    const place = () => {
+      const s = slots[i];
+      mover.style.width = `${s.offsetWidth}px`;
+      mover.style.transform = `translate(${s.offsetLeft}px, ${s.offsetTop}px)`;
+    };
+    const set = (n, animate) => {
+      i = n;
+      cols.forEach((c, k) => c.classList.toggle('is-here', k === n));
+      line.textContent = steps[n][0];
+      line.classList.remove('is-swap'); void line.offsetWidth; line.classList.add('is-swap');
+      score.textContent = steps[n][1];
+      score.dataset.score = steps[n][1];
+      if (animate) { mover.classList.remove('is-lift'); void mover.offsetWidth; mover.classList.add('is-lift'); }
+      place();
+    };
+    const tick = () => {
+      if (i < steps.length - 1) { timer = setTimeout(() => { set(i + 1, true); tick(); }, 2100); return; }
+      timer = setTimeout(() => {
+        mover.classList.add('is-jump');
+        setTimeout(() => {
+          mover.style.transition = 'none';
+          set(0, false);
+          void mover.offsetWidth;
+          mover.style.transition = '';
+          mover.classList.remove('is-jump');
+          tick();
+        }, 350);
+      }, 3200);
+    };
+    set(reduce ? steps.length - 1 : 0, false);
+    window.addEventListener('resize', place);
+    if (!reduce) whenVisible(board, (on) => { clearTimeout(timer); if (on) tick(); }, 0.3);
+  }
+
+  // Scroll story: the chapter in the middle of the screen picks the pinned screenshot
+  const story = document.querySelector('[data-crm-story]');
+  if (story) {
+    const chapters = [...story.querySelectorAll('.crm2-ch')];
+    const screens = [...story.querySelectorAll('.crm2-screens img')];
+    const dots = [...story.querySelectorAll('.crm2-pin-dots i')];
+    const label = story.querySelector('[data-story-label]');
+    const activate = (n) => {
+      chapters.forEach((c, k) => c.classList.toggle('is-active', k === n));
+      screens.forEach((s, k) => s.classList.toggle('is-active', k === n));
+      dots.forEach((d, k) => d.classList.toggle('is-active', k === n));
+      if (label) label.textContent = `${story.dataset.app || 'Highlands CRM'} · ${chapters[n].dataset.label}`;
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) activate(chapters.indexOf(en.target)); });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      chapters.forEach((c) => io.observe(c));
+    }
+  }
+})();
+
+// Highlands CRM page: motion & polish layer
+(function crmMotion() {
+  if (!document.body.classList.contains('crm2-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+
+  // headings rise in word by word (works through <em> and <br>)
+  if (!reduce) {
+    document.querySelectorAll('.crm2-hero h1, .crm2-page .section-head h2, .crm2-calls-copy h2, .crm2-cta h2').forEach((h) => {
+      let i = 0;
+      const walk = (node) => {
+        [...node.childNodes].forEach((n) => {
+          if (n.nodeType === 3) {
+            const frag = document.createDocumentFragment();
+            n.textContent.split(/(\s+)/).forEach((part) => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+              const w = document.createElement('span');
+              w.className = 'crm2-w';
+              w.innerHTML = '<span></span>';
+              w.firstChild.textContent = part;
+              w.style.setProperty('--wi', i++);
+              frag.appendChild(w);
+            });
+            n.replaceWith(frag);
+          } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+        });
+      };
+      walk(h);
+      // headings not inside a .reveal block start their own reveal
+      if (!h.closest('.reveal')) onView(h, (on) => { if (on) h.classList.add('crm2-words-in'); }, 0.4);
+    });
+  }
+
+  // scroll progress bar
+  const bar = document.querySelector('.crm2-progress');
+  if (bar) {
+    let f = 0;
+    const set = () => { f = 0; const max = document.documentElement.scrollHeight - innerHeight; bar.style.setProperty('--sp', max > 0 ? (scrollY / max).toFixed(4) : 0); };
+    addEventListener('scroll', () => { if (!f) f = requestAnimationFrame(set); }, { passive: true });
+    set();
+  }
+
+  // hero: a cursor glides to Accept just before it is pressed
+  const app = document.querySelector('[data-crm-app]');
+  if (app && !reduce) {
+    const cursor = app.querySelector('.crm2-cursor');
+    const acc = app.querySelector('.crm2-req.is-first .acc');
+    const park = () => { app.style.setProperty('--cx', `${app.clientWidth * 0.62}px`); app.style.setProperty('--cy', `${app.clientHeight * 0.95}px`); };
+    const aim = () => {
+      const a = app.getBoundingClientRect(); const b = acc.getBoundingClientRect();
+      const sx = a.width / app.offsetWidth || 1; // the app may be tilted/scaled
+      app.style.setProperty('--cx', `${(b.left - a.left + b.width * 0.55) / sx}px`);
+      app.style.setProperty('--cy', `${(b.top - a.top + b.height * 0.6) / sx}px`);
+    };
+    cursor.style.transform = 'translate(var(--cx), var(--cy))';
+    park();
+    new MutationObserver(() => {
+      if (app.classList.contains('is-toast') && !app.classList.contains('is-accepted') && !app.classList.contains('is-cursor')) {
+        app.classList.add('is-cursor'); park();
+        setTimeout(aim, 700);
+      }
+      if (!app.classList.contains('is-accepted') && !app.classList.contains('is-toast') && app.classList.contains('is-cursor')) {
+        app.classList.remove('is-cursor'); park();
+      }
+    }).observe(app, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // CTAs drift gently toward the pointer
+  if (fine && !reduce) {
+    document.querySelectorAll('.crm2-page .cta, .crm2-ghost').forEach((btn) => {
+      btn.addEventListener('mousemove', (e) => {
+        const r = btn.getBoundingClientRect();
+        btn.style.transform = `translate(${((e.clientX - r.left) / r.width - 0.5) * 8}px, ${((e.clientY - r.top) / r.height - 0.5) * 6}px)`;
+      });
+      btn.addEventListener('mouseleave', () => { btn.style.transform = ''; });
+    });
+  }
+
+  // before / after and the board start when they come into view
+  ['.crm2-compare', '.crm2-board'].forEach((sel) => {
+    const el = document.querySelector(sel);
+    if (el) onView(el, (on) => { if (on) el.classList.add('is-visible'); }, 0.3);
+  });
+
+  // calls: timer runs, transcript writes itself, then AI fills the notes and saves
+  const stage = document.querySelector('[data-crm-call]');
+  if (stage) {
+    const lines = [...stage.querySelectorAll('.crm2-transcript p')];
+    const notes = stage.querySelector('.crm2-ainotes');
+    const rows = [...notes.querySelectorAll('.crm2-note')];
+    const timer = stage.querySelector('[data-crm-timer]');
+    let ts = [];
+    let clock = null;
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const stop = () => { ts.forEach(clearTimeout); ts = []; clearInterval(clock); };
+    const play = () => {
+      lines.forEach((l) => l.classList.remove('is-on'));
+      rows.forEach((r) => r.classList.remove('is-on'));
+      notes.classList.remove('is-in', 'is-writing', 'is-saved');
+      let s = 0;
+      timer.textContent = '00:00';
+      clearInterval(clock);
+      clock = setInterval(() => { s += 1; timer.textContent = `00:${String(s).padStart(2, '0')}`; }, 1000);
+      let t = 600;
+      lines.forEach((l) => { at(t, () => l.classList.add('is-on')); t += 1200; });
+      at(t, () => notes.classList.add('is-in', 'is-writing'));
+      t += 600;
+      rows.forEach((r) => { at(t, () => r.classList.add('is-on')); t += 650; });
+      at(t, () => { notes.classList.remove('is-writing'); notes.classList.add('is-saved'); clearInterval(clock); });
+      at(t + 4000, play);
+    };
+    if (reduce) { lines.forEach((l) => l.classList.add('is-on')); rows.forEach((r) => r.classList.add('is-on')); notes.classList.add('is-in', 'is-saved'); }
+    else onView(stage, (on) => { stop(); if (on) play(); }, 0.35);
+  }
+
+  // story: rail fills with scroll; the window sweeps when its screen changes
+  const story = document.querySelector('[data-crm-story]');
+  if (story) {
+    const chapters = story.querySelector('.crm2-chapters');
+    const win = story.querySelector('.crm2-window');
+    let f = 0;
+    const fill = () => {
+      f = 0;
+      const r = chapters.getBoundingClientRect();
+      const p = Math.min(Math.max((innerHeight * 0.5 - r.top) / r.height, 0), 1);
+      chapters.style.setProperty('--story-p', p.toFixed(4));
+    };
+    addEventListener('scroll', () => { if (!f) f = requestAnimationFrame(fill); }, { passive: true });
+    fill();
+    if (win && !reduce) {
+      let last = null;
+      new MutationObserver(() => {
+        const active = story.querySelector('.crm2-screens img.is-active');
+        if (active === last) return;
+        if (last) { win.classList.remove('is-flip'); void win.offsetWidth; win.classList.add('is-flip'); }
+        last = active;
+      }).observe(story.querySelector('.crm2-screens'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
+  // feature tiles: a soft spotlight follows the pointer
+  if (fine && !reduce) {
+    document.querySelectorAll('.crm2-tile').forEach((tile) => {
+      tile.addEventListener('mousemove', (e) => {
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        tile.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+  }
+})();
+
+// Highlands Survey page: the hero survey answers itself; the service-area grid fills in
+(function surveyPage() {
+  if (!document.body.classList.contains('sv-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+
+  const card = document.querySelector('[data-sv-live]');
+  if (card) {
+    const q = card.querySelector('[data-sv-q]');
+    const step = card.querySelector('[data-sv-step]');
+    const dots = [...card.querySelectorAll('.sv-scale span')];
+    const steps = [
+      ['Section 2 of 5', 'In recommending this community to your friends and family, how would you rate it overall?', 5, 0.4],
+      ['Section 2 of 5', 'Overall, how would you rate the staff?', 4, 0.5],
+      ['Section 2 of 5', 'How would you rate the care your family member receives?', 5, 0.6],
+      ['Section 4 of 5', 'Overall satisfaction with the community experience', 5, 0.85],
+    ];
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const aim = (el) => {
+      const c = card.getBoundingClientRect(); const r = el.getBoundingClientRect();
+      card.style.setProperty('--cx', `${r.left - c.left + r.width * 0.55}px`);
+      card.style.setProperty('--cy', `${r.top - c.top + r.height * 0.6}px`);
+    };
+    const park = () => { card.style.setProperty('--cx', `${card.clientWidth * 0.85}px`); card.style.setProperty('--cy', `${card.clientHeight * 0.95}px`); };
+    const show = (i) => {
+      const [label, text, , p] = steps[i];
+      step.textContent = label;
+      q.textContent = text;
+      q.classList.remove('is-swap'); void q.offsetWidth; q.classList.add('is-swap');
+      card.style.setProperty('--sv-p', `${p * 100}%`);
+      dots.forEach((d) => d.classList.remove('is-picked'));
+    };
+    const play = () => {
+      card.classList.remove('is-done');
+      park();
+      let t = 300;
+      steps.forEach(([, , pick], i) => {
+        at(t, () => { show(i); card.classList.add('is-cursor'); });
+        at(t + 700, () => aim(dots[pick - 1]));
+        at(t + 1700, () => card.classList.add('is-press'));
+        at(t + 1900, () => { card.classList.remove('is-press'); dots[pick - 1].classList.add('is-picked'); });
+        t += 3000;
+      });
+      at(t, () => { card.classList.remove('is-cursor'); card.style.setProperty('--sv-p', '100%'); card.classList.add('is-done'); });
+      at(t + 3500, play);
+    };
+    if (reduce) { show(1); dots[3].classList.add('is-picked'); }
+    else onView(card, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(); });
+  }
+
+  const grid = document.querySelector('[data-sv-grid]');
+  if (grid) {
+    const rows = [...grid.querySelectorAll('.sv-row')];
+    // columns run Excellent → Poor, as in the real survey, so a pick of 5 (Excellent) is the first circle
+    const fill = () => rows.forEach((row, k) => {
+      const pick = parseInt(row.dataset.pick, 10);
+      setTimeout(() => row.querySelectorAll('i')[5 - pick].classList.add('is-on'), reduce ? 0 : 200 + k * 160);
+    });
+    onView(grid, (on) => { if (on) fill(); }, 0.35);
+  }
+})();
