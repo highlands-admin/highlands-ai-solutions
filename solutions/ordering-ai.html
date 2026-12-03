@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Highlands Ordering AI Agent | Highlands AI Solutions</title>
+    <meta name="description" content="Highlands Ordering is an AI agent that checks a food order for a cheaper, truly identical product, counts rebates when a purchasing contract has them, and lets your team approve every change." />
+    <link rel="icon" href="../favicon.svg?v=3" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../favicon.svg?v=3" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css?v=71" />
+  </head>
+  <body class="or-page">
+    <div class="ambient" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="grain"></div>
+    </div>
+
+    <header class="site-header">
+      <div class="container nav-shell">
+        <a class="brand" href="../index.html" aria-label="Highlands AI Solutions home">
+          <img src="../Highlands IT Solutions.png" alt="Highlands AI Solutions" class="brand-logo-img" />
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span>
+        </button>
+        <nav id="site-nav" class="site-nav" aria-label="Primary">
+          <div class="nav-item nav-has-dropdown">
+            <a href="../index.html#solutions" class="nav-trigger" aria-haspopup="true" aria-expanded="false">
+              Solutions <span class="caret" aria-hidden="true">▾</span>
+            </a>
+            <div class="nav-dropdown nav-mega" role="menu">
+              <div class="nav-mega-panel" aria-hidden="true">
+                <div class="nav-mega-panel-copy">
+                  <span class="nav-mega-eyebrow" data-p="eyebrow">The Highlands platform</span>
+                  <span class="nav-mega-headline" data-p="title">Everything your community <em>runs on.</em></span>
+                  <span class="nav-mega-text" data-p="text">Connected tools for sales, care, and operations, built by senior living operators.</span>
+                </div>
+                <div class="nav-mega-visual" data-state="mark">
+                  <span class="nav-mega-mark"><i></i><i></i><i></i><i></i></span>
+                  <img class="nav-mega-shot" alt="" decoding="async" />
+                  <img class="nav-mega-shot" alt="" decoding="async" />
+                  <span class="nav-mega-mono"></span>
+                </div>
+                <div class="nav-mega-caption"><span class="cap-name"></span><span class="cap-count"></span><i class="cap-track"></i></div>
+              </div>
+              <div class="nav-mega-grid">
+                <div class="nav-mega-col" role="group" aria-labelledby="nav-cat-1">
+                  <span class="nav-mega-label" id="nav-cat-1" style="--i:0"><b>01</b>Sales &amp; Marketing</span>
+                  <a class="nav-dd-item" href="community-assistant.html" role="menuitem" style="--i:1" data-cat="Sales &amp; Marketing" data-name="Community Assistant" data-blurb="An AI assistant on your website that qualifies prospects, books tours, and alerts your team the moment a lead comes in." data-imgs="../Solutions%20Graphics/Menu/community-assistant-1.jpg|../Solutions%20Graphics/Menu/community-assistant-2.jpg|../Solutions%20Graphics/Menu/community-assistant-3.jpg|../Solutions%20Graphics/Menu/community-assistant-4.jpg|../Solutions%20Graphics/Menu/community-assistant-5.jpg">
+                    <span class="nav-dd-title">Community Assistant<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">AI assistant &amp; lead capture</span>
+                  </a>
+                  <a class="nav-dd-item" href="highlands-crm.html" role="menuitem" style="--i:2" data-cat="Sales &amp; Marketing" data-name="Highlands CRM" data-blurb="Every inquiry, tour, and follow-up in one pipeline, from first call to move-in day." data-imgs="../Solutions%20Graphics/Menu/highlands-crm-1.jpg|../Solutions%20Graphics/Menu/highlands-crm-2.jpg|../Solutions%20Graphics/Menu/highlands-crm-3.jpg|../Solutions%20Graphics/Menu/highlands-crm-4.jpg|../Solutions%20Graphics/Menu/highlands-crm-5.jpg">
+                    <span class="nav-dd-title">Highlands CRM<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Prospects, tours &amp; move-ins</span>
+                  </a>
+                  <a class="nav-dd-item" href="web-marketing.html" role="menuitem" style="--i:3" data-cat="Sales &amp; Marketing" data-name="Web &amp; Marketing" data-blurb="Custom websites, brand identity, and paid campaigns built for senior living." data-imgs="../Solutions%20Graphics/Menu/web-marketing-1.jpg|../Solutions%20Graphics/Menu/web-marketing-2.jpg">
+                    <span class="nav-dd-title">Web &amp; Marketing<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Websites, branding &amp; paid ads</span>
+                  </a>
+                  <a class="nav-dd-item" href="survey.html" role="menuitem" style="--i:4" data-cat="Sales &amp; Marketing" data-name="Survey" data-blurb="A three-minute, anonymous satisfaction survey that residents and families actually finish." data-imgs="../Solutions%20Graphics/Menu/survey-1.jpg|../Solutions%20Graphics/Menu/survey-2.jpg|../Solutions%20Graphics/Menu/survey-3.jpg|../Solutions%20Graphics/Menu/survey-4.jpg">
+                    <span class="nav-dd-title">Survey<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Resident &amp; family feedback</span>
+                  </a>
+                </div>
+                <div class="nav-mega-col" role="group" aria-labelledby="nav-cat-2">
+                  <span class="nav-mega-label" id="nav-cat-2" style="--i:5"><b>02</b>Resident Care</span>
+                  <a class="nav-dd-item" href="careledger.html" role="menuitem" style="--i:6" data-cat="Resident Care" data-name="CareLedger" data-blurb="Electronic health records and eMAR, with care tasks, medications and the chart documented at the point of care." data-imgs="../Solutions%20Graphics/Menu/careledger-1.jpg|../Solutions%20Graphics/Menu/careledger-2.jpg|../Solutions%20Graphics/Menu/careledger-3.jpg|../Solutions%20Graphics/Menu/careledger-4.jpg">
+                    <span class="nav-dd-title">CareLedger <span class="nav-dd-tag">EHR</span><svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Electronic health records</span>
+                  </a>
+                  <a class="nav-dd-item" href="vital-connect.html" role="menuitem" style="--i:7" data-cat="Resident Care" data-name="Vital Connect" data-blurb="Daily health signals, family communication, and care coordination in one calm interface." data-imgs="../Solutions%20Graphics/Menu/vital-connect-1.jpg">
+                    <span class="nav-dd-title">Vital Connect<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Wellness &amp; care coordination</span>
+                  </a>
+                  <a class="nav-dd-item" href="senior-snapsign.html" role="menuitem" style="--i:8" data-cat="Resident Care" data-name="Senior SnapSign" data-blurb="Every move-in form, agreement, and disclosure delivered, signed, and stored in one place." data-imgs="../Solutions%20Graphics/Menu/senior-snapsign-1.jpg|../Solutions%20Graphics/Menu/senior-snapsign-2.jpg|../Solutions%20Graphics/Menu/senior-snapsign-3.jpg|../Solutions%20Graphics/Menu/senior-snapsign-4.jpg|../Solutions%20Graphics/Menu/senior-snapsign-5.jpg">
+                    <span class="nav-dd-title">Senior SnapSign<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">eSignature for move-ins</span>
+                  </a>
+                  <a class="nav-dd-item" href="records-portal.html" role="menuitem" style="--i:9" data-cat="Resident Care" data-name="Records Portal" data-blurb="The resident record and state compliance system, with every due date computed from the state's own rules." data-imgs="../Solutions%20Graphics/Menu/records-portal-1.jpg|../Solutions%20Graphics/Menu/records-portal-2.jpg|../Solutions%20Graphics/Menu/records-portal-3.jpg|../Solutions%20Graphics/Menu/records-portal-4.jpg">
+                    <span class="nav-dd-title">Records Portal<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Resident records &amp; compliance</span>
+                  </a>
+                </div>
+                <div class="nav-mega-col" role="group" aria-labelledby="nav-cat-3">
+                  <span class="nav-mega-label" id="nav-cat-3" style="--i:10"><b>03</b>Operations &amp; Staff</span>
+                  <a class="nav-dd-item" href="workflow360.html" role="menuitem" style="--i:11" data-cat="Operations &amp; Staff" data-name="Workflow 360" data-blurb="Every work order, inspection, and license across your communities, tracked on the record." data-imgs="../Solutions%20Graphics/Menu/workflow360-1.jpg|../Solutions%20Graphics/Menu/workflow360-2.jpg|../Solutions%20Graphics/Menu/workflow360-3.jpg|../Solutions%20Graphics/Menu/workflow360-4.jpg|../Solutions%20Graphics/Menu/workflow360-5.jpg">
+                    <span class="nav-dd-title">Workflow 360<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Work orders, inspections &amp; compliance</span>
+                  </a>
+                  <a class="nav-dd-item" href="../index.html#contact" role="menuitem" style="--i:12" data-cat="Operations &amp; Staff" data-name="StaffGuard" data-blurb="Build schedules, fill open shifts, and keep every community covered." data-imgs="../Solutions%20Graphics/Menu/staffguard-1.jpg|../Solutions%20Graphics/Menu/staffguard-2.jpg|../Solutions%20Graphics/Menu/staffguard-3.jpg|../Solutions%20Graphics/Menu/staffguard-4.jpg">
+                    <span class="nav-dd-title">StaffGuard <span class="nav-dd-tag">Scheduler</span><svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Scheduling &amp; shift coverage</span>
+                  </a>
+                  <a class="nav-dd-item" href="ordering-ai.html" role="menuitem" aria-current="page" style="--i:13" data-cat="Operations &amp; Staff" data-name="Highlands Ordering" data-blurb="An AI agent that checks each food order for the same product for less. Your team approves every change." data-imgs="../Solutions%20Graphics/Menu/ordering-ai-1.jpg|../Solutions%20Graphics/Menu/ordering-ai-2.jpg|../Solutions%20Graphics/Menu/ordering-ai-3.jpg">
+                    <span class="nav-dd-title">Highlands Ordering <span class="nav-dd-tag">AI Agent</span><svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Food ordering &amp; cost savings</span>
+                  </a>
+                  <a class="nav-dd-item" href="../index.html#contact" role="menuitem" style="--i:14" data-cat="Operations &amp; Staff" data-name="Highlands Hub" data-blurb="One home for every community and team, with your Highlands tools in one place." data-imgs="../Solutions%20Graphics/Menu/highlands-hub-1.jpg|../Solutions%20Graphics/Menu/highlands-hub-2.jpg|../Solutions%20Graphics/Menu/highlands-hub-3.jpg">
+                    <span class="nav-dd-title">Highlands Hub<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">One home for every team</span>
+                  </a>
+                </div>
+              </div>
+              <div class="nav-mega-foot">
+                <span>Not sure which fits your community?</span>
+                <a class="nav-mega-cta" href="../index.html#contact" role="menuitem">Book a demo <svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+              </div>
+            </div>
+          </div>
+
+          <a href="../case-studies.html">Case Studies</a>
+          <a href="../index.html#about">About</a>
+          <a href="../index.html#contact">Contact</a>
+          <a class="button button-small" href="../index.html#contact">Book a Demo</a>
+        </nav>
+      </div>
+    </header>
+
+        <main id="top">
+      <!-- HERO: the extension checks a cart -->
+      <section class="or-hero">
+        <div class="or-hero-bg" aria-hidden="true"><i class="or-glow g1"></i><i class="or-glow g2"></i></div>
+        <div class="container or-hero-inner">
+          <div class="or-hero-copy reveal">
+            <span class="or-label">Highlands Ordering · AI Agent</span>
+            <h1>Same product. <em>Lower cost.</em></h1>
+            <p>An AI agent that checks your Gordon Food Service cart for a cheaper, truly identical product, counts rebates when your purchasing contract has them, and lets your team approve every change.</p>
+            <div class="hero-actions">
+              <a class="cta" href="../index.html#contact">
+                <span class="cta-text">Book a Demo</span>
+                <span class="cta-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </a>
+              <a class="button button-ghost" href="#judge">See how it decides</a>
+            </div>
+            <ul class="or-promises">
+              <li>You approve every swap</li>
+              <li>It never places the order</li>
+              <li>Works with or without rebates</li>
+            </ul>
+          </div>
+
+          <div class="or-stage reveal" aria-hidden="true">
+            <div class="or-panel" data-or-panel>
+              <div class="or-panel-top">
+                <span class="or-cart-ico"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.3" fill="currentColor"/><circle cx="17" cy="19" r="1.3" fill="currentColor"/></svg></span>
+                <div><b>Highlands Ordering</b><span>Your community</span></div>
+                <div class="or-saved"><small>Saved</small><b>$<span data-or-saved>0.00</span></b></div>
+              </div>
+              <div class="or-progress"><i></i><span data-or-status>Ready to check</span></div>
+
+              <div class="or-screens">
+                <div class="or-screen or-start">
+                  <div class="or-total"><small>Cart total</small><b>$1,284.60</b>
+                    <div class="or-split"><div><small>Items</small><b>38</b></div><div><small>Delivery</small><b>Thursday</b></div></div>
+                  </div>
+                  <div class="or-toggle"><div><b>Use rebates</b><span>Compare prices after rebates</span></div><i></i></div>
+                  <span class="or-find">Find savings</span>
+                  <p class="or-fine">Finds the same product for less. Nothing is ordered for you.</p>
+                </div>
+                <div class="or-screen or-list">
+                  <span class="or-group">Same product, lower price</span>
+                  <div class="or-item" data-save="5.34"><b>Elbow macaroni pasta</b><span class="or-save">Save $5.34</span><i class="or-act">Approve</i></div>
+                  <div class="or-item" data-save="0.65"><b>Long grain white rice</b><span class="or-save">Save $0.65</span><i class="or-act">Approve</i></div>
+                  <div class="or-item" data-save="8.40"><b>Shredded mild cheddar</b><span class="or-save">Save $8.40</span><i class="or-act">Approve</i></div>
+                  <span class="or-group">Close match, your call</span>
+                  <div class="or-item or-close"><b>Parboiled long grain rice</b><span class="or-save">Save $7.09</span><i class="or-act ghost">Compare</i></div>
+                </div>
+              </div>
+              <span class="or-cursor"><svg viewBox="0 0 16 16"><path d="M2 1.5 13.5 9 8 9.6 5.4 14.6Z" fill="#fff" stroke="#1D3148" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+              <span class="or-sample">Sample cart</span>
+              <span class="or-fly">+$0.00</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE PROBLEM -->
+      <section class="section or-problem-section">
+        <div class="container">
+          <header class="or-head reveal">
+            <span class="or-label">The problem it solves</span>
+            <h2>The cheapest price on the page <em>isn't always the cheapest cost.</em></h2>
+          </header>
+          <div class="or-problems">
+            <article class="reveal" style="--d:0ms"><span class="or-ico"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/></svg></span><b>01</b><h3>Rebates change the answer</h3><p>Rebates from a purchasing contract are paid back later and don't show in the cart. A case that looks dearer can cost less once the rebate is counted.</p></article>
+            <article class="reveal" style="--d:120ms"><span class="or-ico"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>02</b><h3>Nobody can compare by hand</h3><p>A weekly order has dozens of lines. Checking each one against similar items is too slow for a busy team.</p></article>
+            <article class="reveal" style="--d:240ms"><span class="or-ico"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9V7h14v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><b>03</b><h3>"Similar" is not "same"</h3><p>A cheaper item may be a different size, a different kind of product, or an accessory: a lid, not a pan.</p></article>
+            <article class="reveal" style="--d:360ms"><span class="or-ico"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7Z M3 7l9 4 9-4 M12 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><b>04</b><h3>Stock gets in the way</h3><p>Items can show as out of stock, and replacements may need approving after the order is sent.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOOKS DEARER, COSTS LESS -->
+      <section class="section or-scale-section">
+        <div class="container or-scale-wrap">
+          <div class="or-scale-copy reveal">
+            <span class="or-label or-label-light">Rebate-aware</span>
+            <h2>Looks dearer. <em>Costs less.</em></h2>
+            <p>Rebates from a purchasing contract are paid back later and never show in the cart. With the monthly rebate list on, the agent counts them, so a case that looks more expensive can turn out to be the better buy.</p>
+            <p class="or-scale-note">Illustrative example</p>
+          </div>
+          <div class="or-cost" data-or-scale aria-hidden="true">
+            <div class="or-cost-head"><b>Cost per case</b><span class="or-cost-switch"><i></i>Rebates counted</span></div>
+            <div class="or-cost-axis"><span>$0</span><span>$10</span><span>$20</span><span>$25</span></div>
+            <div class="or-cost-row">
+              <div class="or-cost-label"><small>In your cart</small><b>Elbow macaroni, 10 lb × 2</b></div>
+              <div class="or-cost-track"><i class="or-bar a" style="--w:88%"></i></div>
+              <div class="or-cost-val">$22.00</div>
+            </div>
+            <div class="or-cost-row">
+              <div class="or-cost-label"><small>Same product</small><b>Elbow macaroni, heavy duty, 10 lb × 2</b></div>
+              <div class="or-cost-track"><i class="or-bar b"></i><i class="or-bar r"><span>Rebate − $6.00</span></i></div>
+              <div class="or-cost-val"><span class="was">$23.50</span><span class="now">$17.50</span></div>
+            </div>
+            <div class="or-cost-foot">
+              <span class="or-cost-verdict"><em class="or-v1">Looks dearer on the page</em><em class="or-v2">Costs <b data-or-diff>$0.00</b> less per case</em></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE AI JUDGE -->
+      <section id="judge" class="section or-judge-section">
+        <div class="container or-judge">
+          <div class="or-judge-copy reveal">
+            <span class="or-label">Where the AI is used</span>
+            <h2>Same product, <em>not just similar.</em></h2>
+            <p>AI does one job: it judges whether two food products are really the same kind of item and the same amount. Up to 10 options are checked per item, and a look-alike is rejected before price is even considered.</p>
+            <p class="or-muted">Prices, rebates and totals are worked out in ordinary code that gives the same answer every time. The AI only ever sees product details, never resident, staff or payment information.</p>
+          </div>
+          <div class="or-judge-card reveal" data-or-judge aria-hidden="true">
+            <div class="or-judge-item"><small>In your cart</small><b>Half-size steam table pan, 6 in deep</b></div>
+            <div class="or-judge-scan"><i></i><span>AI judge checking options</span></div>
+            <ul class="or-cands">
+              <li data-v="no"><div><b>Half-size steam table pan lid</b><span>Different kind of product: a lid, not a pan</span></div><em>Rejected</em></li>
+              <li data-v="no"><div><b>Third-size steam table pan, 6 in deep</b><span>Different amount: a smaller pan</span></div><em>Rejected</em></li>
+              <li data-v="yes"><div><b>Half-size steam table pan, 6 in deep</b><span>Same kind of product, same amount</span></div><em>Same product</em></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPARE -->
+      <section class="section or-compare-section">
+        <div class="container or-compare">
+          <div class="or-cmp reveal" data-or-cmp aria-hidden="true">
+            <div class="or-cmp-toggle"><span>Use rebates</span><i></i></div>
+            <div class="or-cmp-box">
+              <small>In your cart</small>
+              <b>Elbow macaroni pasta, 10 lb bag, 2/case</b>
+              <div class="or-line"><span>1 case</span><span>$22.00</span></div>
+              <div class="or-line total"><span>You pay</span><span>$22.00</span></div>
+            </div>
+            <div class="or-cmp-arrow"><i></i></div>
+            <div class="or-cmp-box new">
+              <small>Replace with</small>
+              <b>Elbow macaroni pasta, heavy duty, 10 lb bag, 2/case</b>
+              <div class="or-line"><span>1 case</span><span>$23.50</span></div>
+              <div class="or-line rebate"><span>Rebate</span><span>− $6.00</span></div>
+              <div class="or-line total"><span>You pay</span><span class="or-pay"><em class="off">$23.50</em><em class="on">$17.50</em></span></div>
+            </div>
+            <div class="or-cmp-same"><span>✓ Pack: 2 bags × 10 lb</span><span>✓ Comes on the same truck</span></div>
+            <p class="or-cmp-note">Illustrative example</p>
+          </div>
+          <div class="or-compare-copy reveal">
+            <span class="or-label">Compare before you replace</span>
+            <h2>Every saving, <em>shown in full.</em></h2>
+            <ul class="or-list-points">
+              <li><b>Side by side.</b> The cart item and the replacement, with what's the same: pack size, net weight and delivery.</li>
+              <li><b>Rebate-aware.</b> With the monthly rebate list on, each card splits the saving into the bill change and the rebate change.</li>
+              <li><b>Or plain prices.</b> Switch rebates off and it compares prices alone.</li>
+              <li><b>Approve, keep or undo.</b> Nothing changes in the cart until you approve that swap.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW A CHECK WORKS -->
+      <section class="section or-steps-section">
+        <div class="container">
+          <header class="or-head reveal">
+            <span class="or-label">How a cart check works</span>
+            <h2>Every check ends with <em>you holding the cart.</em></h2>
+          </header>
+          <ol class="or-steps" data-or-steps>
+            <li><b>1</b><h3>Sign in as usual</h3><p>Staff sign in to GFS themselves. The tool never sees or stores the password.</p></li>
+            <li><b>2</b><h3>Press Find savings</h3><p>It reads the cart's items, total and delivery date.</p></li>
+            <li><b>3</b><h3>Options are judged</h3><p>Alternatives are found and the AI judge screens each one.</p></li>
+            <li><b>4</b><h3>Savings are worked out</h3><p>Bill change, rebate change and the combined saving.</p></li>
+            <li><b>5</b><h3>You approve</h3><p>Approve, keep or undo each swap. Out-of-stock items are listed too.</p></li>
+            <li><b>6</b><h3>You submit</h3><p>The tool stops before checkout. The order is yours to place.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- SAFEGUARDS -->
+      <section class="section or-safe-section">
+        <div class="container or-safe">
+          <div class="or-safe-copy reveal">
+            <span class="or-label or-label-light">Safeguards</span>
+            <h2>People stay <em>in control.</em></h2>
+            <p>It's a second pair of eyes on every cart, with clear cards instead of spreadsheets. The final say stays with the person who knows the kitchen.</p>
+          </div>
+          <ul class="or-safe-list">
+            <li class="reveal"><b>Never places an order</b><span>It changes cart lines only after approval, and stops before checkout.</span></li>
+            <li class="reveal"><b>Never takes a password</b><span>It never asks for, reads or stores the GFS password.</span></li>
+            <li class="reveal"><b>Product details only</b><span>The AI never sees resident, staff or payment information.</span></li>
+            <li class="reveal"><b>Company email only</b><span>Order summaries can be emailed only to company addresses.</span></li>
+            <li class="reveal"><b>Every decision saved</b><span>Each check, decision and swap is kept in the order history.</span></li>
+            <li class="reveal"><b>Picks up where you left off</b><span>An interrupted check resumes for the same community within 6 hours.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="section or-cta-section">
+        <div class="container">
+          <div class="or-cta reveal">
+            <span class="or-label or-label-light">Highlands Ordering</span>
+            <h2>A second look at <em>every food order.</em></h2>
+            <p>See how the agent checks a cart and lets your team approve each change.</p>
+            <div class="hero-actions" style="justify-content:center;">
+              <a class="cta" href="../index.html#contact">
+                <span class="cta-text">Book a Demo</span>
+                <span class="cta-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="foot-brand">
+          <img src="../Highlands IT Solutions.png" alt="Highlands AI Solutions" class="foot-logo-img" />
+        </div>
+        <div class="foot-links">
+          <a href="../index.html#solutions">Solutions</a>
+
+          <a href="../case-studies.html">Case Studies</a>
+          <a href="../index.html#about">About</a>
+          <a href="../index.html#contact">Contact</a>
+        </div>
+        <div class="foot-meta">© <span id="yr"></span> Highlands AI Solutions. Part of the Highlands Senior Living family.</div>
+      </div>
+    </footer>
+
+    <script src="../script.js?v=37"></script>
+    <!-- SeniorChat Widget -->
+    <style>
+      #seniorchat-widget {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        width: 320px;
+        height: 560px;
+        border: none;
+        z-index: 999999;
+        background: transparent;
+        pointer-events: none;
+      }
+    </style>
+    <iframe
+      id="seniorchat-widget"
+      src="https://close-sales-fast.base44.app/widget?widgetId=6a168a72fe06b4006569d97f"
+      allowtransparency="true"
+      scrolling="no"
+      onload="this.style.pointerEvents='all'">
+    </iframe>
+    <!-- End SeniorChat Widget -->
+  </body>
+</html>
