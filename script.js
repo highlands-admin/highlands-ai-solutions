@@ -1332,3 +1332,127 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     else looper(steps, (at) => { let i = -1; const tick = () => { i = (i + 1) % (lis.length + 1); show(i === lis.length ? -1 : i); at(1300, tick); }; tick(); }, 0.3);
   }
 })();
+
+// Highlands Hub page: the search types and filters, apps settle in, Save to Hub plays, folders filter
+(function hubPage() {
+  if (!document.body.classList.contains('hb-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+  const looper = (el, play, threshold) => {
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    onView(el, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(at); }, threshold);
+  };
+
+  // command palette: type a query; matches rise to the top with letters highlighted,
+  // the matching app icon outside lights up, and Enter shows it opening
+  const pal = document.querySelector('[data-hb-palette]');
+  if (pal) {
+    const typed = pal.querySelector('[data-hb-typed]');
+    const list = pal.querySelector('[data-hb-results]');
+    const group = document.querySelector('[data-hb-group]');
+    const opening = pal.querySelector('[data-hb-opening]');
+    const items = [...list.querySelectorAll('li')];
+    const orbs = [...document.querySelectorAll('.hb-orb')];
+    items.forEach((li) => { const b = li.querySelector('b'); li.dataset.name = b.textContent; });
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    // a flowing beam from the lit floating icon into the matching result row
+    const beam = document.querySelector('[data-hb-beam]');
+    const stage = beam && beam.parentElement;
+    const drawBeam = (orb, row) => {
+      if (!beam) return;
+      if (!orb || !row || getComputedStyle(orb.parentElement).display === 'none') { beam.classList.remove('is-on'); return; }
+      requestAnimationFrame(() => {
+        const st = stage.getBoundingClientRect(), o = orb.getBoundingClientRect(), r = row.getBoundingClientRect();
+        const left = o.left + o.width / 2 < r.left;
+        const x1 = (left ? o.right : o.left) - st.left, y1 = o.top + o.height / 2 - st.top;
+        const x2 = (left ? r.left + 6 : r.right - 6) - st.left, y2 = r.top + r.height / 2 - st.top;
+        const mx = (x1 + x2) / 2, d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+        beam.querySelectorAll('path').forEach((pth) => pth.setAttribute('d', d));
+        const dot = beam.querySelector('.hb-beam-dot'); dot.setAttribute('cx', x2); dot.setAttribute('cy', y2);
+        beam.classList.add('is-on');
+      });
+    };
+    const filter = (q) => {
+      const hits = [], rest = [];
+      items.forEach((li) => {
+        const name = li.dataset.name, i = q ? name.toLowerCase().indexOf(q) : -1;
+        const hit = !q || i >= 0 || li.dataset.k.includes(q);
+        li.querySelector('b').innerHTML = i >= 0 ? esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length)) : esc(name);
+        li.classList.toggle('is-hidden', !hit);
+        li.classList.remove('is-sel', 'is-open');
+        (hit ? hits : rest).push(li);
+      });
+      [...hits, ...rest].forEach((li) => list.appendChild(li));
+      if (hits[0]) hits[0].classList.add('is-sel');
+      group.textContent = q && hits.length ? 'Top result' : 'Applications & bookmarks';
+      const sel = q && hits[0] ? hits[0].dataset.name : '';
+      orbs.forEach((o) => o.classList.toggle('is-hot', sel !== '' && o.dataset.n === sel));
+      drawBeam(sel ? orbs.find((o) => o.dataset.n === sel) : null, hits[0]);
+      return hits[0];
+    };
+    const queries = ['care', 'sched', 'benefits', 'crm', 'snap'];
+    const play = (at) => {
+      let t = 0;
+      queries.forEach((q) => {
+        at(t, () => { typed.textContent = ''; pal.classList.remove('has-q', 'is-opening'); filter(''); });
+        t += 900;
+        [...q].forEach((ch, i) => at(t + i * 130, () => { typed.textContent = q.slice(0, i + 1); pal.classList.add('has-q'); filter(q.slice(0, i + 1)); }));
+        t += q.length * 130 + 800;
+        at(t, () => { const s = list.querySelector('li.is-sel'); if (s) { s.classList.add('is-open'); opening.textContent = 'Opening ' + s.dataset.name + '…'; pal.classList.add('is-opening'); } });
+        t += 1600;
+      });
+      at(t, () => play(at));
+    };
+    if (reduce) filter('');
+    else looper(pal, play, 0.3);
+  }
+
+  // applications: tiles settle in one by one, then a soft highlight walks across them
+  const apps = document.querySelector('[data-hb-apps]');
+  if (apps) {
+    const tiles = [...apps.querySelectorAll('.hb-app')];
+    tiles.forEach((t, i) => { t.style.transitionDelay = `${i * 70}ms, ${i * 70}ms, 0ms`; });
+    onView(apps, (on) => { if (on) apps.classList.add('is-in'); }, 0.25);
+    if (!reduce) looper(apps, (at) => { let i = 0; const step = () => { tiles.forEach((t) => t.classList.remove('is-lit')); tiles[i % tiles.length].classList.add('is-lit'); i++; at(1400, step); }; at(1200, step); }, 0.3);
+  }
+
+  // save to hub: drag the button to the bar, click it, fill the form, save
+  const br = document.querySelector('[data-hb-save]');
+  if (br) {
+    const steps = [...document.querySelectorAll('.hb-steps li')];
+    const fills = [...br.querySelectorAll('[data-hb-fill]')];
+    const btn = br.querySelector('.hb-savebtn');
+    const save = br.querySelector('.hb-saved');
+    const aim = (el, fx = 0.5, fy = 0.6) => { let x = el.offsetWidth * fx, y = el.offsetHeight * fy, n = el; while (n && n !== br) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } br.style.setProperty('--cx', x + 'px'); br.style.setProperty('--cy', y + 'px'); };
+    const step = (n) => steps.forEach((li, k) => li.classList.toggle('is-on', k === n));
+    const type = (at, el, text, t0) => [...text].forEach((ch, i) => at(t0 + i * 55, () => { el.textContent = text.slice(0, i + 1); }));
+    const play = (at) => {
+      br.className = 'hb-browser reveal is-visible'; fills.forEach((f) => { f.textContent = ''; }); save.textContent = 'Save'; step(0);
+      at(400, () => { br.classList.add('s1', 'has-cursor'); aim(btn, 0.5, 0.5 + 70 / btn.offsetHeight); });
+      at(1300, () => { step(1); br.classList.add('s2'); aim(btn); });
+      at(2700, () => { step(2); br.classList.add('s3'); });
+      at(2950, () => { br.classList.remove('s3'); br.classList.add('s4'); });
+      type(at, fills[0], fills[0].dataset.hbFill, 3300);
+      type(at, fills[1], fills[1].dataset.hbFill, 3300 + 22 * 55 + 200);
+      at(5300, () => aim(save));
+      at(6200, () => { br.classList.add('s5'); save.textContent = 'Saved to your Hub'; });
+      at(6500, () => br.classList.remove('has-cursor'));
+      at(9000, () => play(at));
+    };
+    if (reduce) { br.classList.add('s2', 's4', 's5'); fills.forEach((f) => { f.textContent = f.dataset.hbFill; }); }
+    else looper(br, play, 0.35);
+  }
+
+  // bookmarks: folders switch on their own and the cards filter
+  const marks = document.querySelector('[data-hb-marks]');
+  if (marks) {
+    const tabs = [...marks.querySelectorAll('.hb-folders span')];
+    const cards = [...marks.querySelectorAll('.hb-mark')];
+    const show = (n) => { tabs.forEach((t, k) => t.classList.toggle('on', k === n)); const f = tabs[n].textContent; cards.forEach((c) => c.classList.toggle('is-out', f !== 'All' && c.dataset.f !== f)); };
+    if (!reduce) looper(marks, (at) => { let i = 0; const tick = () => { show(i % tabs.length); i++; at(2200, tick); }; tick(); }, 0.3);
+  }
+})();
