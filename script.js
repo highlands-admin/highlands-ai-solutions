@@ -865,9 +865,11 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     let ts = [];
     const at = (ms, fn) => ts.push(setTimeout(fn, ms));
     const aim = (el) => {
-      const c = card.getBoundingClientRect(); const r = el.getBoundingClientRect();
-      card.style.setProperty('--cx', `${r.left - c.left + r.width * 0.55}px`);
-      card.style.setProperty('--cy', `${r.top - c.top + r.height * 0.6}px`);
+      // position from layout offsets, so the card's float animation can't throw the cursor off
+      let x = el.offsetWidth * 0.55, y = el.offsetHeight * 0.6, n = el;
+      while (n && n !== card) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      card.style.setProperty('--cx', `${x}px`);
+      card.style.setProperty('--cy', `${y}px`);
     };
     const park = () => { card.style.setProperty('--cx', `${card.clientWidth * 0.85}px`); card.style.setProperty('--cy', `${card.clientHeight * 0.95}px`); };
     const show = (i) => {
@@ -905,5 +907,428 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
       setTimeout(() => row.querySelectorAll('i')[5 - pick].classList.add('is-on'), reduce ? 0 : 200 + k * 160);
     });
     onView(grid, (on) => { if (on) fill(); }, 0.35);
+  }
+})();
+
+// Records Portal page
+(function recordsPage() {
+  if (!document.body.classList.contains('rp-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+
+  // Hero: a rule is applied, due dates are computed one by one, the first item is clicked done
+  const engine = document.querySelector('[data-rp-engine]');
+  if (engine) {
+    const rows = [...engine.querySelectorAll('.rp-reqs li')];
+    const pills = rows.map((r) => r.querySelector('.rp-pill'));
+    const finals = pills.map((p) => p.textContent);
+    const count = engine.querySelector('[data-rp-count]');
+    const cursor = engine.querySelector('.rp-cursor');
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const aim = (el) => {
+      const c = engine.getBoundingClientRect(); const r = el.getBoundingClientRect();
+      engine.style.setProperty('--cx', `${r.left - c.left + r.width * 0.45}px`);
+      engine.style.setProperty('--cy', `${r.top - c.top + r.height * 0.55}px`);
+    };
+    const park = () => { engine.style.setProperty('--cx', `${engine.clientWidth * 0.9}px`); engine.style.setProperty('--cy', `${engine.clientHeight + 10}px`); };
+    const play = () => {
+      engine.classList.remove('is-closed', 'is-cursor');
+      rows.forEach((r, i) => { r.classList.remove('is-in', 'is-done', 'is-press', 'is-resolved'); pills[i].textContent = 'Computing'; });
+      count.textContent = '0';
+      park();
+      engine.classList.add('is-computing');
+      rows.forEach((r, i) => {
+        at(250 + i * 380, () => { r.classList.add('is-in'); count.textContent = String(i + 1); });
+        at(850 + i * 380, () => { r.classList.add('is-resolved'); pills[i].textContent = finals[i]; });
+      });
+      at(850 + rows.length * 380, () => engine.classList.remove('is-computing'));
+      at(2700, () => { engine.classList.add('is-cursor'); aim(pills[0]); });
+      at(3700, () => rows[0].classList.add('is-press'));
+      at(3950, () => { rows[0].classList.remove('is-press'); rows[0].classList.add('is-done'); pills[0].textContent = 'Done'; engine.classList.add('is-closed'); });
+      at(4700, () => { engine.classList.remove('is-cursor'); park(); });
+      at(7600, play);
+    };
+    if (reduce) { rows.forEach((r) => r.classList.add('is-in', 'is-resolved')); count.textContent = String(rows.length); }
+    else onView(engine, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(); });
+
+    // the card tilts gently toward the pointer
+    const wrap = engine.closest('.rp-engine-wrap');
+    if (wrap && !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const hero = engine.closest('.rp-hero');
+      hero.addEventListener('mousemove', (e) => {
+        const r = hero.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        wrap.style.transform = `perspective(1400px) rotateY(${(x * 6).toFixed(2)}deg) rotateX(${(-y * 5).toFixed(2)}deg)`;
+      });
+      hero.addEventListener('mouseleave', () => { wrap.style.transform = ''; });
+    }
+  }
+
+  // Five papers become one record
+  const replace = document.querySelector('[data-rp-replace]');
+  if (replace) {
+    if (reduce) replace.classList.add('is-merged');
+    else {
+      let loop = null;
+      const cycle = () => {
+        replace.classList.add('is-merged');
+        loop = setTimeout(() => { replace.classList.remove('is-merged'); loop = setTimeout(cycle, 2600); }, 4200);
+      };
+      onView(replace, (on) => { clearTimeout(loop); if (on) loop = setTimeout(cycle, 400); else replace.classList.remove('is-merged'); }, 0.35);
+    }
+  }
+
+  // A day: stops play through on their own until someone picks one
+  const day = document.querySelector('[data-rp-day]');
+  if (day) {
+    const stops = [...day.querySelectorAll('.rp-stop')];
+    const cards = [...day.querySelectorAll('.rp-moment')];
+    let cur = 0, timer = null, auto = !reduce;
+    const select = (n) => {
+      cur = n;
+      clearTimeout(timer);
+      day.style.setProperty('--d', n);
+      stops.forEach((s, k) => {
+        s.classList.toggle('is-active', k === n);
+        s.classList.toggle('is-past', k < n);
+        s.setAttribute('aria-selected', String(k === n));
+        s.tabIndex = k === n ? 0 : -1;
+      });
+      cards.forEach((c, k) => c.classList.toggle('is-active', k === n));
+      if (auto) timer = setTimeout(() => select((n + 1) % stops.length), 4800);
+    };
+    stops.forEach((s, k) => {
+      s.addEventListener('click', () => select(k));
+      s.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        select((cur + d + stops.length) % stops.length);
+        stops[cur].focus({ preventScroll: true });
+      });
+    });
+    select(0);
+    onView(day, (on) => { clearTimeout(timer); if (on && auto) select(cur); }, 0.4);
+  }
+
+  // Binder: click a tab and the page turns to that module
+  const binder = document.querySelector('[data-rp-binder]');
+  if (binder) {
+    const tabs = [...binder.querySelectorAll('.rp-tab')];
+    const pages = [...binder.querySelectorAll('.rp-pages img')];
+    const cap = binder.querySelector('.rp-binder-caption');
+    const num = binder.querySelector('[data-rp-num]');
+    const title = binder.querySelector('[data-rp-title]');
+    const text = binder.querySelector('[data-rp-text]');
+    let cur = 0;
+    const open = (n) => {
+      if (n === cur) return;
+      const prev = pages[cur];
+      pages.forEach((p) => p.classList.remove('is-turning'));
+      pages[n].classList.add('is-active');
+      if (!reduce) {
+        prev.classList.add('is-turning');
+        prev.addEventListener('animationend', () => prev.classList.remove('is-turning'), { once: true });
+      }
+      prev.classList.remove('is-active');
+      tabs.forEach((t, k) => {
+        t.classList.toggle('is-active', k === n);
+        t.setAttribute('aria-selected', String(k === n));
+        t.tabIndex = k === n ? 0 : -1;
+      });
+      num.textContent = String(n + 1).padStart(2, '0');
+      title.textContent = tabs[n].textContent;
+      text.textContent = tabs[n].dataset.text;
+      cap.classList.remove('is-swap'); void cap.offsetWidth; cap.classList.add('is-swap');
+      cur = n;
+    };
+    // automatic: turn to the next module every 3 seconds while the binder is on screen
+    let auto = null, binderInView = false;
+    const schedule = () => { clearTimeout(auto); if (binderInView && !reduce) auto = setTimeout(() => { open((cur + 1) % tabs.length); schedule(); }, 3000); };
+    if ('IntersectionObserver' in window) new IntersectionObserver((en) => { binderInView = en.some((e) => e.isIntersecting); schedule(); }, { threshold: 0.25 }).observe(binder);
+    tabs.forEach((t, k) => {
+      t.addEventListener('click', () => { open(k); schedule(); });
+      t.addEventListener('keydown', (e) => {
+        const d = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        open((cur + d + tabs.length) % tabs.length);
+        tabs[cur].focus({ preventScroll: true });
+      });
+    });
+  }
+})();
+
+// Survey page: hero notifications, card tilt, five-section progress and travelling chip highlight
+(function surveyMotion() {
+  if (!document.body.classList.contains('sv-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+  const loop = (el, step, ms, threshold) => {
+    let timer = null;
+    const run = () => { step(); timer = setTimeout(run, ms); };
+    onView(el, (on) => { clearTimeout(timer); if (on) run(); }, threshold);
+  };
+
+  const steps = document.querySelector('[data-sv3-steps]');
+  if (steps) {
+    const items = [...steps.querySelectorAll('.sv2-steps li')];
+    let i = -1;
+    const show = (n) => {
+      items.forEach((li, k) => { li.classList.toggle('is-lit', k === n); li.classList.toggle('is-done', k <= n); });
+      steps.style.setProperty('--sv3-p', (n / (items.length - 1)).toFixed(3));
+    };
+    if (reduce) show(items.length - 1);
+    else loop(steps, () => { i = (i + 1) % (items.length + 1); if (i === items.length) { show(-1); steps.style.setProperty('--sv3-p', 0); } else show(i); }, 1600, 0.3);
+  }
+
+  const chips = document.querySelector('[data-sv3-chips]');
+  if (chips && !reduce) {
+    const list = [...chips.querySelectorAll('span')];
+    let c = -1;
+    loop(chips, () => { list.forEach((s) => s.classList.remove('is-lit')); c = (c + 1) % list.length; list[c].classList.add('is-lit'); }, 900, 0.4);
+  }
+})();
+
+// CareLedger page: a shift being documented, the MAR filling in, the screen deck and the insight
+(function careLedgerPage() {
+  if (!document.body.classList.contains('cl-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+
+  // hero: the cursor documents each task; the ring fills; MAR doses tick in
+  const tasks = document.querySelector('[data-cl-tasks]');
+  const mar = document.querySelector('[data-cl-mar]');
+  if (tasks) {
+    const rows = [...tasks.querySelectorAll('.cl-task-list li')];
+    const doneEl = tasks.querySelector('[data-cl-done]');
+    const cells = mar ? [...mar.querySelectorAll('.cl-mar-row i')] : [];
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const aim = (el) => {
+      let x = el.offsetWidth * 0.5, y = el.offsetHeight * 0.6, n = el;
+      while (n && n !== tasks) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      tasks.style.setProperty('--cx', `${x}px`); tasks.style.setProperty('--cy', `${y}px`);
+    };
+    const set = (n) => { doneEl.textContent = String(n); tasks.style.setProperty('--cl-p', (n / rows.length).toFixed(3)); };
+    const play = () => {
+      rows.forEach((r) => r.classList.remove('is-done', 'is-press'));
+      cells.forEach((c) => c.classList.remove('is-on'));
+      set(0);
+      tasks.classList.add('is-cursor');
+      let t = 400;
+      rows.forEach((r, i) => {
+        const btn = r.querySelector('.cl-done-btn');
+        at(t, () => aim(btn));
+        at(t + 750, () => r.classList.add('is-press'));
+        at(t + 950, () => { r.classList.remove('is-press'); r.classList.add('is-done'); set(i + 1); });
+        t += 1150;
+      });
+      at(t, () => tasks.classList.remove('is-cursor'));
+      cells.forEach((c, i) => at(t + 200 + i * 90, () => c.classList.add('is-on')));
+      at(t + 200 + cells.length * 90 + 2600, play);
+    };
+    if (reduce) { rows.forEach((r) => r.classList.add('is-done')); cells.forEach((c) => c.classList.add('is-on')); set(rows.length); }
+    else onView(tasks, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(); });
+  }
+
+  // deck: arrows, keyboard, drag, and the active slide tracks the scroll position
+  const deck = document.querySelector('[data-cl-deck]');
+  if (deck) {
+    const slides = [...deck.querySelectorAll('.cl-slide')];
+    const cur = document.querySelector('[data-cl-cur]');
+    const total = document.querySelector('[data-cl-total]');
+    const bar = document.querySelector('.cl-deck-bar');
+    total.textContent = String(slides.length).padStart(2, '0');
+    if (bar) bar.style.setProperty('--cl-n', slides.length);
+    let idx = 0;
+    const mark = (n) => {
+      idx = n;
+      slides.forEach((s, k) => s.classList.toggle('is-active', k === n));
+      cur.textContent = String(n + 1).padStart(2, '0');
+      if (bar) bar.style.setProperty('--cl-i', n);
+    };
+    // scroll only the deck sideways (never the page), wrapping round at the ends
+    const go = (n) => {
+      n = (n + slides.length) % slides.length;
+      const s = slides[n];
+      deck.scrollTo({ left: s.offsetLeft - (deck.clientWidth - s.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+      mark(n);
+    };
+    document.querySelector('[data-cl-prev]').addEventListener('click', () => go(idx - 1));
+    document.querySelector('[data-cl-next]').addEventListener('click', () => go(idx + 1));
+    deck.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); } });
+    let f = 0;
+    deck.addEventListener('scroll', () => {
+      if (f) return;
+      f = requestAnimationFrame(() => {
+        f = 0;
+        const mid = deck.scrollLeft + deck.clientWidth / 2;
+        let best = 0, d = Infinity;
+        slides.forEach((s, k) => { const c = s.offsetLeft + s.offsetWidth / 2; if (Math.abs(c - mid) < d) { d = Math.abs(c - mid); best = k; } });
+        if (best !== idx) mark(best);
+      });
+    }, { passive: true });
+    // drag to scroll with a mouse
+    let down = false, sx = 0, sl = 0, moved = false;
+    deck.addEventListener('mousedown', (e) => { down = true; moved = false; sx = e.pageX; sl = deck.scrollLeft; deck.style.scrollSnapType = 'none'; deck.style.scrollBehavior = 'auto'; deck.style.cursor = 'grabbing'; });
+    window.addEventListener('mousemove', (e) => { if (!down) return; const dx = e.pageX - sx; if (Math.abs(dx) > 3) moved = true; deck.scrollLeft = sl - dx; });
+    window.addEventListener('mouseup', () => { if (!down) return; down = false; deck.style.cursor = ''; deck.style.scrollBehavior = ''; deck.style.scrollSnapType = ''; if (moved) go(idx); });
+    mark(0);
+
+    // automatic sliding while the deck is on screen; it only waits while someone is dragging it
+    if (!reduce) {
+      let timer = null, inView = false;
+      const schedule = () => { clearTimeout(timer); if (inView) timer = setTimeout(() => { if (!down) go(idx + 1); schedule(); }, 3000); };
+      onView(deck, (on) => { inView = on; schedule(); }, 0.25);
+      deck.addEventListener('touchend', () => schedule(), { passive: true });
+      window.addEventListener('mouseup', () => schedule());
+      document.querySelectorAll('[data-cl-prev], [data-cl-next]').forEach((b) => b.addEventListener('click', schedule));
+    }
+  }
+
+  // insight: the evidence lines arrive one by one, on a loop
+  const sig = document.querySelector('[data-cl-signal]');
+  if (sig) {
+    const items = [...sig.querySelectorAll('li')];
+    let ts = [];
+    const play = () => {
+      items.forEach((li) => li.classList.remove('is-on'));
+      items.forEach((li, i) => ts.push(setTimeout(() => li.classList.add('is-on'), 400 + i * 700)));
+      ts.push(setTimeout(play, 400 + items.length * 700 + 4000));
+    };
+    if (reduce) items.forEach((li) => li.classList.add('is-on'));
+    else onView(sig, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(); }, 0.4);
+  }
+})();
+
+// Highlands Ordering page: the cart check, the AI judge, the rebate switch and the steps
+(function orderingPage() {
+  if (!document.body.classList.contains('or-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+  const looper = (el, play, threshold) => {
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    onView(el, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(at); }, threshold);
+  };
+
+  // hero: press Find savings, items get checked, two swaps are approved and the saving adds up
+  const panel = document.querySelector('[data-or-panel]');
+  if (panel) {
+    const items = [...panel.querySelectorAll('.or-item')];
+    const status = panel.querySelector('[data-or-status]');
+    const saved = panel.querySelector('[data-or-saved]');
+    const find = panel.querySelector('.or-find');
+    const aim = (el) => {
+      let x = el.offsetWidth * 0.5, y = el.offsetHeight * 0.6, n = el;
+      while (n && n !== panel) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      panel.style.setProperty('--cx', `${x}px`); panel.style.setProperty('--cy', `${y}px`);
+    };
+    let total = 0;
+    const count = (to) => {
+      const from = total; total = to; const t0 = performance.now();
+      const step = (now) => { const p = Math.min((now - t0) / 600, 1); saved.textContent = (from + (to - from) * p).toFixed(2); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    };
+    const play = (at) => {
+      panel.classList.remove('is-list', 'is-press');
+      items.forEach((i) => i.classList.remove('is-in', 'is-done', 'is-press'));
+      total = 0; saved.textContent = '0.00'; status.textContent = 'Ready to check'; panel.style.setProperty('--or-p', 0);
+      panel.classList.add('is-cursor');
+      at(300, () => aim(find));
+      at(1200, () => panel.classList.add('is-press'));
+      at(1450, () => { panel.classList.remove('is-press'); panel.classList.add('is-list'); });
+      let checked = 0;
+      for (let k = 1; k <= 19; k++) at(1450 + k * 90, () => { checked = k * 2; panel.style.setProperty('--or-p', checked / 38); status.textContent = `Checking ${checked} of 38 items`; });
+      items.forEach((it, i) => at(1700 + i * 420, () => it.classList.add('is-in')));
+      at(3300, () => { status.textContent = 'All 38 items checked'; });
+      [0, 2].forEach((n, k) => {
+        const it = items[n];
+        at(3700 + k * 1500, () => aim(it.querySelector('.or-act')));
+        at(4500 + k * 1500, () => it.classList.add('is-press'));
+        at(4700 + k * 1500, () => {
+          it.classList.remove('is-press'); it.classList.add('is-done'); it.querySelector('.or-act').textContent = 'Undo';
+          // a "+$x" chip flies from the row into the Saved total
+          const fly = panel.querySelector('.or-fly'); const tgt = panel.querySelector('.or-saved');
+          const pos = (el) => { let x = 0, y = 0, n = el; while (n && n !== panel) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; };
+          const [x0, y0] = pos(it.querySelector('.or-save')); const [x1, y1] = pos(tgt);
+          fly.textContent = '+$' + it.dataset.save;
+          fly.style.setProperty('--fx0', x0 + 'px'); fly.style.setProperty('--fy0', y0 + 'px');
+          fly.style.setProperty('--fx1', x1 + 'px'); fly.style.setProperty('--fy1', (y1 + 4) + 'px');
+          fly.classList.remove('is-go'); void fly.offsetWidth; fly.classList.add('is-go');
+          setTimeout(() => { count(total + parseFloat(it.dataset.save)); tgt.classList.remove('is-bump'); void tgt.offsetWidth; tgt.classList.add('is-bump'); }, 800);
+        });
+      });
+      at(7000, () => panel.classList.remove('is-cursor'));
+      at(10200, () => { items.forEach((it) => { it.querySelector('.or-act').textContent = it.classList.contains('or-close') ? 'Compare' : 'Approve'; }); play(at); });
+    };
+    if (reduce) { panel.classList.add('is-list'); items.forEach((i) => i.classList.add('is-in')); }
+    else looper(panel, play, 0.3);
+  }
+
+  // problems: cards rise in one after another
+  document.querySelectorAll('.or-problems article').forEach((a) => onView(a, (on) => { if (on) a.classList.add('is-visible'); }, 0.2));
+
+  // cost chart: bars grow, the replacement looks dearer, the rebate peels off, the saving counts up
+  const scale = document.querySelector('[data-or-scale]');
+  if (scale) {
+    const diff = scale.querySelector('[data-or-diff]');
+    const countTo = (to) => { const t0 = performance.now(); const step = (now) => { const p = Math.min((now - t0) / 700, 1); diff.textContent = '$' + (to * p).toFixed(2); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    const play = (at) => {
+      scale.classList.remove('is-in', 'is-drop', 'is-rebate'); diff.textContent = '$0.00';
+      at(300, () => scale.classList.add('is-in'));
+      at(2600, () => scale.classList.add('is-drop'));
+      at(3500, () => { scale.classList.add('is-rebate'); countTo(4.5); });
+      at(8000, () => play(at));
+    };
+    if (reduce) { scale.classList.add('is-in', 'is-drop', 'is-rebate'); diff.textContent = '$4.50'; }
+    else looper(scale, play, 0.35);
+  }
+
+  // judge: each option is scanned and gets its verdict
+  const judge = document.querySelector('[data-or-judge]');
+  if (judge) {
+    const cands = [...judge.querySelectorAll('.or-cands li')];
+    const play = (at) => {
+      cands.forEach((c) => c.classList.remove('is-scan', 'is-judged'));
+      cands.forEach((c, i) => {
+        at(500 + i * 1300, () => c.classList.add('is-scan'));
+        at(1200 + i * 1300, () => { c.classList.remove('is-scan'); c.classList.add('is-judged'); });
+      });
+      at(500 + cands.length * 1300 + 3500, () => play(at));
+    };
+    if (reduce) cands.forEach((c) => c.classList.add('is-judged'));
+    else looper(judge, play, 0.4);
+  }
+
+  // compare: the rebate switch flips between plain price and after-rebate cost
+  const cmp = document.querySelector('[data-or-cmp]');
+  if (cmp) {
+    if (reduce) cmp.classList.add('is-rebate');
+    else looper(cmp, (at) => { const flip = () => { cmp.classList.toggle('is-rebate'); at(2600, flip); }; at(900, flip); }, 0.4);
+  }
+
+  // steps: the line fills and each step lights in turn
+  const steps = document.querySelector('[data-or-steps]');
+  if (steps) {
+    const lis = [...steps.querySelectorAll('li')];
+    const show = (n) => { lis.forEach((li, k) => { li.classList.toggle('is-on', k <= n); li.classList.toggle('is-cur', k === n); }); steps.style.setProperty('--or-s', Math.max(n, 0) / (lis.length - 1)); };
+    if (reduce) show(lis.length - 1);
+    else looper(steps, (at) => { let i = -1; const tick = () => { i = (i + 1) % (lis.length + 1); show(i === lis.length ? -1 : i); at(1300, tick); }; tick(); }, 0.3);
   }
 })();
