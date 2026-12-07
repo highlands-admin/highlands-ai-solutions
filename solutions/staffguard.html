@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StaffGuard | Highlands AI Solutions</title>
+    <meta name="description" content="StaffGuard is staff scheduling for senior living: build the week on one grid, catch overtime before it happens, and check coverage, staffing rules and actual hours from Paychex." />
+    <link rel="icon" href="../favicon.svg?v=3" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../favicon.svg?v=3" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css?v=94" />
+  </head>
+  <body class="sg-page">
+    <div class="ambient" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="grain"></div>
+    </div>
+
+    <header class="site-header">
+      <div class="container nav-shell">
+        <a class="brand" href="../index.html" aria-label="Highlands AI Solutions home">
+          <img src="../Highlands IT Solutions.png" alt="Highlands AI Solutions" class="brand-logo-img" />
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span>
+        </button>
+        <nav id="site-nav" class="site-nav" aria-label="Primary">
+          <a href="../index.html" data-nav-home>Home</a>
+          <div class="nav-item nav-has-dropdown">
+            <a href="../index.html#solutions" class="nav-trigger" aria-haspopup="true" aria-expanded="false">
+              Solutions <span class="caret" aria-hidden="true">▾</span>
+            </a>
+            <div class="nav-dropdown nav-mega" role="menu">
+              <div class="nav-mega-panel" aria-hidden="true">
+                <div class="nav-mega-panel-copy">
+                  <span class="nav-mega-eyebrow" data-p="eyebrow">The Highlands platform</span>
+                  <span class="nav-mega-headline" data-p="title">Everything your community <em>runs on.</em></span>
+                  <span class="nav-mega-text" data-p="text">Connected tools for sales, care, and operations, built by senior living operators.</span>
+                </div>
+                <div class="nav-mega-visual" data-state="mark">
+                  <span class="nav-mega-mark"><i></i><i></i><i></i><i></i></span>
+                  <img class="nav-mega-shot" alt="" decoding="async" />
+                  <img class="nav-mega-shot" alt="" decoding="async" />
+                  <span class="nav-mega-mono"></span>
+                </div>
+                <div class="nav-mega-caption"><span class="cap-name"></span><span class="cap-count"></span><i class="cap-track"></i></div>
+              </div>
+              <div class="nav-mega-grid">
+                <div class="nav-mega-col" role="group" aria-labelledby="nav-cat-1">
+                  <span class="nav-mega-label" id="nav-cat-1" style="--i:0"><b>01</b>Sales &amp; Marketing</span>
+                  <a class="nav-dd-item" href="community-assistant.html" role="menuitem" style="--i:1" data-cat="Sales &amp; Marketing" data-name="Community Assistant" data-blurb="An AI assistant on your website that qualifies prospects, books tours, and alerts your team the moment a lead comes in." data-imgs="../Solutions%20Graphics/Menu/community-assistant-1.jpg|../Solutions%20Graphics/Menu/community-assistant-2.jpg|../Solutions%20Graphics/Menu/community-assistant-3.jpg|../Solutions%20Graphics/Menu/community-assistant-4.jpg|../Solutions%20Graphics/Menu/community-assistant-5.jpg">
+                    <span class="nav-dd-title">Community Assistant<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">AI assistant &amp; lead capture</span>
+                  </a>
+                  <a class="nav-dd-item" href="highlands-crm.html" role="menuitem" style="--i:2" data-cat="Sales &amp; Marketing" data-name="Highlands CRM" data-blurb="Every inquiry, tour, and follow-up in one pipeline, from first call to move-in day." data-imgs="../Solutions%20Graphics/Menu/highlands-crm-1.jpg|../Solutions%20Graphics/Menu/highlands-crm-2.jpg|../Solutions%20Graphics/Menu/highlands-crm-3.jpg|../Solutions%20Graphics/Menu/highlands-crm-4.jpg|../Solutions%20Graphics/Menu/highlands-crm-5.jpg">
+                    <span class="nav-dd-title">Highlands CRM<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Prospects, tours &amp; move-ins</span>
+                  </a>
+                  <a class="nav-dd-item" href="web-marketing.html" role="menuitem" style="--i:3" data-cat="Sales &amp; Marketing" data-name="Web &amp; Marketing" data-blurb="Custom websites, brand identity, and paid campaigns built for senior living." data-imgs="../Solutions%20Graphics/Menu/web-marketing-1.jpg|../Solutions%20Graphics/Menu/web-marketing-2.jpg">
+                    <span class="nav-dd-title">Web &amp; Marketing<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Websites, branding &amp; paid ads</span>
+                  </a>
+                  <a class="nav-dd-item" href="survey.html" role="menuitem" style="--i:4" data-cat="Sales &amp; Marketing" data-name="Survey" data-blurb="A three-minute, anonymous satisfaction survey that residents and families actually finish." data-imgs="../Solutions%20Graphics/Menu/survey-1.jpg|../Solutions%20Graphics/Menu/survey-2.jpg|../Solutions%20Graphics/Menu/survey-3.jpg|../Solutions%20Graphics/Menu/survey-4.jpg">
+                    <span class="nav-dd-title">Survey<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Resident &amp; family feedback</span>
+                  </a>
+                </div>
+                <div class="nav-mega-col" role="group" aria-labelledby="nav-cat-2">
+                  <span class="nav-mega-label" id="nav-cat-2" style="--i:5"><b>02</b>Resident Care</span>
+                  <a class="nav-dd-item" href="careledger.html" role="menuitem" style="--i:6" data-cat="Resident Care" data-name="CareLedger" data-blurb="Electronic health records and eMAR, with care tasks, medications and the chart documented at the point of care." data-imgs="../Solutions%20Graphics/Menu/careledger-1.jpg|../Solutions%20Graphics/Menu/careledger-2.jpg|../Solutions%20Graphics/Menu/careledger-3.jpg|../Solutions%20Graphics/Menu/careledger-4.jpg">
+                    <span class="nav-dd-title">CareLedger <span class="nav-dd-tag">EHR</span><svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Electronic health records</span>
+                  </a>
+                  <a class="nav-dd-item" href="vital-connect.html" role="menuitem" style="--i:7" data-cat="Resident Care" data-name="Vital Connect" data-blurb="Daily health signals, family communication, and care coordination in one calm interface." data-imgs="../Solutions%20Graphics/Menu/vital-connect-1.jpg">
+                    <span class="nav-dd-title">Vital Connect<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Wellness &amp; care coordination</span>
+                  </a>
+                  <a class="nav-dd-item" href="senior-snapsign.html" role="menuitem" style="--i:8" data-cat="Resident Care" data-name="Senior SnapSign" data-blurb="Every move-in form, agreement, and disclosure delivered, signed, and stored in one place." data-imgs="../Solutions%20Graphics/Menu/senior-snapsign-1.jpg|../Solutions%20Graphics/Menu/senior-snapsign-2.jpg|../Solutions%20Graphics/Menu/senior-snapsign-3.jpg|../Solutions%20Graphics/Menu/senior-snapsign-4.jpg|../Solutions%20Graphics/Menu/senior-snapsign-5.jpg">
+                    <span class="nav-dd-title">Senior SnapSign<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">eSignature for move-ins</span>
+                  </a>
+                  <a class="nav-dd-item" href="records-portal.html" role="menuitem" style="--i:9" data-cat="Resident Care" data-name="Records Portal" data-blurb="The resident record and state compliance system, with every due date computed from the state's own rules." data-imgs="../Solutions%20Graphics/Menu/records-portal-1.jpg|../Solutions%20Graphics/Menu/records-portal-2.jpg|../Solutions%20Graphics/Menu/records-portal-3.jpg|../Solutions%20Graphics/Menu/records-portal-4.jpg">
+                    <span class="nav-dd-title">Records Portal<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Resident records &amp; compliance</span>
+                  </a>
+                </div>
+                <div class="nav-mega-col" role="group" aria-labelledby="nav-cat-3">
+                  <span class="nav-mega-label" id="nav-cat-3" style="--i:10"><b>03</b>Operations &amp; Staff</span>
+                  <a class="nav-dd-item" href="workflow360.html" role="menuitem" style="--i:11" data-cat="Operations &amp; Staff" data-name="Workflow 360" data-blurb="Every work order, inspection, and license across your communities, tracked on the record." data-imgs="../Solutions%20Graphics/Menu/workflow360-1.jpg|../Solutions%20Graphics/Menu/workflow360-2.jpg|../Solutions%20Graphics/Menu/workflow360-3.jpg|../Solutions%20Graphics/Menu/workflow360-4.jpg|../Solutions%20Graphics/Menu/workflow360-5.jpg">
+                    <span class="nav-dd-title">Workflow 360<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Work orders, inspections &amp; compliance</span>
+                  </a>
+                  <a class="nav-dd-item" href="staffguard.html" role="menuitem" aria-current="page" style="--i:12" data-cat="Operations &amp; Staff" data-name="StaffGuard" data-blurb="Build the week on one grid, catch overtime before it happens, and check coverage and staffing rules." data-imgs="../Solutions%20Graphics/Menu/staffguard-1.jpg|../Solutions%20Graphics/Menu/staffguard-2.jpg|../Solutions%20Graphics/Menu/staffguard-3.jpg|../Solutions%20Graphics/Menu/staffguard-4.jpg">
+                    <span class="nav-dd-title">StaffGuard <span class="nav-dd-tag">Scheduler</span><svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Scheduling &amp; shift coverage</span>
+                  </a>
+                  <a class="nav-dd-item" href="ordering-ai.html" role="menuitem" style="--i:13" data-cat="Operations &amp; Staff" data-name="Highlands Ordering" data-blurb="An AI agent that checks each food order for the same product for less. Your team approves every change." data-imgs="../Solutions%20Graphics/Menu/ordering-ai-1.jpg|../Solutions%20Graphics/Menu/ordering-ai-2.jpg|../Solutions%20Graphics/Menu/ordering-ai-3.jpg">
+                    <span class="nav-dd-title">Highlands Ordering <span class="nav-dd-tag">AI Agent</span><svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">Food ordering &amp; cost savings</span>
+                  </a>
+                  <a class="nav-dd-item" href="highlands-hub.html" role="menuitem" style="--i:14" data-cat="Operations &amp; Staff" data-name="Highlands Hub" data-blurb="One home for every Highlands team: every application, saved site and bookmark, a single search away." data-imgs="../Solutions%20Graphics/Menu/highlands-hub-1.jpg|../Solutions%20Graphics/Menu/highlands-hub-2.jpg|../Solutions%20Graphics/Menu/highlands-hub-3.jpg">
+                    <span class="nav-dd-title">Highlands Hub<svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="nav-dd-sub">One home for every team</span>
+                  </a>
+                </div>
+              </div>
+              <div class="nav-mega-foot">
+                <span>Not sure which fits your community?</span>
+                <a class="nav-mega-cta" href="../index.html#contact" role="menuitem">Book a demo <svg class="nav-dd-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+              </div>
+            </div>
+          </div>
+
+          <a href="../case-studies.html">Case Studies</a>
+          <a href="../index.html#about">About</a>
+          <a href="../index.html#contact">Contact</a>
+          <a class="button button-small" href="../index.html#contact">Book a Demo</a>
+        </nav>
+      </div>
+    </header>
+
+        <main id="top">
+      <!-- HERO: the week builds itself, overtime is caught -->
+      <section class="sg-hero">
+        <div class="sg-hero-bg" aria-hidden="true"><i class="sg-glow g1"></i><i class="sg-glow g2"></i><i class="sg-lines"></i></div>
+        <div class="container sg-hero-inner">
+          <div class="sg-hero-copy reveal">
+            <span class="sg-label sg-label-light">StaffGuard · Scheduling</span>
+            <h1>Every shift covered. <em>No surprise overtime.</em></h1>
+            <p>Staff scheduling built for senior living. Build the week on one grid, get a warning before any shift pushes someone into overtime, and see coverage, staffing rules and real hours worked while there is still time to change the plan.</p>
+            <div class="hero-actions">
+              <a class="cta" href="../index.html#contact">
+                <span class="cta-text">Book a Demo</span>
+                <span class="cta-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </a>
+              <a class="button button-ghost sg-ghost" href="#health">See coverage by the hour</a>
+            </div>
+            <ul class="sg-promises">
+              <li>Overtime warning at 40 hours</li>
+              <li>Pass or fail on every shift</li>
+              <li>Actual hours from Paychex</li>
+            </ul>
+          </div>
+
+          <div class="sg-stage reveal" aria-hidden="true">
+            <div class="sg-board" data-sg-board>
+              <div class="sg-board-top">
+                <div><b>Weekly Schedule</b><span>Sun – Sat · Day shift</span></div>
+                <span class="sg-auto"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z" fill="currentColor"/></svg>Auto</span>
+              </div>
+              <div class="sg-grid">
+                <div class="sg-row sg-ghead"><span>Employee</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Wk Sched</span></div>
+                <div class="sg-row" data-h="36"><span class="sg-who"><i></i><small>Caregiver</small></span><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c w">W · 12h</i><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c ro">RO</i><i class="c off">OFF</i><b class="sg-hrs">0h</b></div>
+                <div class="sg-row" data-h="24"><span class="sg-who"><i></i><small>Med Tech</small></span><i class="c w">W · 12h</i><i class="c off">OFF</i><i class="c pto">PTO · 8h</i><i class="c off">OFF</i><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c off">OFF</i><b class="sg-hrs">0h</b></div>
+                <div class="sg-row" data-h="36" data-sg-target><span class="sg-who"><i></i><small>Caregiver</small></span><i class="c w">W · 12h</i><i class="c w">W · 12h</i><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c off" data-sg-click>OFF</i><i class="c off">OFF</i><i class="c off">OFF</i><b class="sg-hrs">0h</b></div>
+                <div class="sg-row" data-h="24"><span class="sg-who"><i></i><small>Caregiver</small></span><i class="c off">OFF</i><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c off">OFF</i><i class="c ro">RO</i><i class="c w">W · 12h</i><i class="c off">OFF</i><b class="sg-hrs">0h</b></div>
+                <div class="sg-row" data-h="36"><span class="sg-who"><i></i><small>Med Tech</small></span><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c off">OFF</i><i class="c off">OFF</i><i class="c w">W · 12h</i><i class="c off">OFF</i><i class="c w">W · 12h</i><b class="sg-hrs">0h</b></div>
+              </div>
+              <div class="sg-warn">
+                <span class="sg-warn-ico"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                <b>This shift goes past 40 hours</b>
+                <p>Adding Thursday would take this caregiver to 48 scheduled hours this week.</p>
+                <div class="sg-warn-btns"><span class="sg-keep">Keep shift</span><span class="sg-cancel">Cancel</span></div>
+              </div>
+              <span class="sg-toast">No overtime added</span>
+              <span class="sg-cursor"><svg viewBox="0 0 16 16"><path d="M2 1.5 13.5 9 8 9.6 5.4 14.6Z" fill="#fff" stroke="#1D3148" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+            </div>
+            <span class="sg-sample">Sample week</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- THREE THINGS AT ONCE -->
+      <section class="section sg-three-section">
+        <div class="container">
+          <header class="sg-head reveal">
+            <span class="sg-label">Why it exists</span>
+            <h2>A schedule has to get <em>three things right at once.</em></h2>
+            <p>StaffGuard puts all three in front of the person building the schedule, while they are building it.</p>
+          </header>
+          <div class="sg-three">
+            <article class="reveal">
+              <span class="sg-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <h3>Every hour covered</h3>
+              <p>Enough direct-care staff on the floor for every hour of every day, not just the right total for the week.</p>
+              <div class="sg-mini-tiles"><i></i><i></i><i></i><i class="y"></i><i></i><i></i><i></i><i></i><i class="r"></i><i></i><i></i><i></i></div>
+            </article>
+            <article class="reveal">
+              <span class="sg-ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <h3>Staffing rules met</h3>
+              <p>A week that meets the state's required ratio of direct-care staff to residents, checked shift by shift.</p>
+              <div class="sg-mini-pass"><span>PASS</span><span>PASS</span><span class="f">FAIL</span><span>PASS</span></div>
+            </article>
+            <article class="reveal">
+              <span class="sg-ico"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <h3>No avoidable overtime</h3>
+              <p>A payroll bill that isn't inflated by overtime nobody meant to schedule.</p>
+              <div class="sg-mini-meter"><i style="--w:62%"></i><i style="--w:84%" class="o"></i><i style="--w:100%" class="r"></i></div>
+            </article>
+          </div>
+          <p class="sg-point reveal">Problems show up on screen <em>while the week can still be changed,</em> not on the payroll report afterwards.</p>
+        </div>
+      </section>
+
+      <!-- HOW A WEEK GETS BUILT -->
+      <section class="section sg-build-section">
+        <div class="container">
+          <header class="sg-head reveal">
+            <span class="sg-label">How a week gets built</span>
+            <h2>From blank grid <em>to a checked schedule.</em></h2>
+          </header>
+          <div class="sg-build reveal" data-sg-build>
+            <ol class="sg-rail">
+              <li class="is-on"><b>1</b><span>Roster</span></li>
+              <li><b>2</b><span>Fill the week</span></li>
+              <li><b>3</b><span>Adjust</span></li>
+              <li><b>4</b><span>Overtime</span></li>
+              <li><b>5</b><span>Coverage</span></li>
+              <li><b>6</b><span>Compliance</span></li>
+              <li><b>7</b><span>Actual hours</span></li>
+            </ol>
+            <div class="sg-build-panel">
+              <div class="sg-step is-on"><h3>The roster is in place.</h3><p>Everyone at the community is listed with their role, Day or Night shift, Full-time or PRN status and weekly hours.</p></div>
+              <div class="sg-step"><h3>The week is filled in.</h3><p>The Auto button builds the week from each person's usual pattern, preferred days, days they can't work and time off. Or apply a saved template or rotation.</p></div>
+              <div class="sg-step"><h3>The manager adjusts.</h3><p>Change any day on the grid: working, off, requested off or paid time off, with the hours for each.</p></div>
+              <div class="sg-step"><h3>Overtime is caught early.</h3><p>A shift that would take someone past 40 hours has to be confirmed before it's added.</p></div>
+              <div class="sg-step"><h3>Coverage is checked.</h3><p>Staffing Health shows any hour that is short of Caregivers or Med Techs and suggests who could cover it.</p></div>
+              <div class="sg-step"><h3>Compliance is confirmed.</h3><p>The Compliance Report marks every shift PASS or FAIL against the staffing rules.</p></div>
+              <div class="sg-step"><h3>Actual hours come back.</h3><p>Hours worked arrive from Paychex and sit beside the scheduled hours, so the plan can be compared with what happened.</p></div>
+              <i class="sg-build-bar"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAFFING HEALTH -->
+      <section id="health" class="section sg-health-section">
+        <div class="container sg-health">
+          <div class="sg-health-copy reveal">
+            <span class="sg-label sg-label-light">Staffing Health</span>
+            <h2>Coverage, <em>hour by hour.</em></h2>
+            <p>Each day is a row of hour tiles for Caregivers and Med Techs. A two-hour hole at a shift change, the kind a weekly total hides, shows up at a glance.</p>
+            <ul class="sg-legend"><li><i class="y"></i>One person short</li><li><i class="r"></i>More than one short</li></ul>
+            <p class="sg-muted">Beside the tiles, a short list of who could pick up the shift, so there's no working through the roster by hand.</p>
+          </div>
+          <div class="sg-hc reveal" data-sg-health aria-hidden="true">
+            <div class="sg-days"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div class="sg-hours-label"><span>7 AM</span><span>7 PM</span><span>7 AM</span></div>
+            <div class="sg-tiles" data-sg-tiles></div>
+            <div class="sg-scan"></div>
+            <div class="sg-suggest">
+              <small data-sg-gap>Short at 7 PM</small>
+              <b>Could pick up this shift</b>
+              <ul>
+                <li><i></i><span>Caregiver · PRN</span><em>24h this week</em></li>
+                <li><i></i><span>Caregiver · Full-time</span><em>24h this week</em></li>
+                <li><i></i><span>Med Tech · PRN</span><em>12h this week</em></li>
+              </ul>
+            </div>
+            <span class="sg-sample sg-sample-dark">Sample day</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPLIANCE -->
+      <section class="section sg-comp-section">
+        <div class="container sg-comp">
+          <div class="sg-report reveal" data-sg-report aria-hidden="true">
+            <div class="sg-report-top"><b>Compliance Report</b><span>Week of Sun</span></div>
+            <ul class="sg-shifts">
+              <li><span>Sun · Day</span><em>PASS</em></li>
+              <li><span>Sun · Night</span><em>PASS</em></li>
+              <li><span>Mon · Day</span><em>PASS</em></li>
+              <li data-fail><span>Mon · Night</span><em>FAIL</em></li>
+              <li><span>Tue · Day</span><em>PASS</em></li>
+              <li><span>Tue · Night</span><em>PASS</em></li>
+            </ul>
+            <div class="sg-fix">Med Tech added to Monday night on the grid</div>
+            <div class="sg-dept">
+              <small>Hours by department</small>
+              <div><span>Caregiver</span><i style="--w:92%"></i></div>
+              <div><span>Med Tech</span><i style="--w:58%"></i></div>
+              <div><span>Dining</span><i style="--w:30%"></i></div>
+              <div><span>Housekeeping</span><i style="--w:18%"></i></div>
+            </div>
+          </div>
+          <div class="sg-comp-copy reveal">
+            <span class="sg-label">Compliance Report</span>
+            <h2>Pass or fail, <em>for every shift.</em></h2>
+            <p>Each shift is checked against the required number of direct-care staff per resident. The requirement is worked out from the community's own resident counts, so the report follows the current census.</p>
+            <ul class="sg-points">
+              <li><b>Found in time.</b> A failed ratio shows up while the week can still be fixed.</li>
+              <li><b>Fixed in one place.</b> Reports are read-only. Changes are made on the schedule grid, so there's one record of what changed.</li>
+              <li><b>A record of the check.</b> The same report shows each shift was checked against the requirement.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLANNED VS ACTUAL -->
+      <section class="section sg-pay-section">
+        <div class="container sg-pay">
+          <div class="sg-pay-copy reveal">
+            <span class="sg-label">Paychex integration</span>
+            <h2>The plan and the payroll, <em>on the same row.</em></h2>
+            <p>Hours people actually worked come in from Paychex automatically and sit in a read-only Actual column beside the scheduled hours. Analytics compares the two week by week.</p>
+            <ul class="sg-points">
+              <li><b>Always current.</b> Each community gets its hours on its own schedule, and a Last updated chip shows when they arrived.</li>
+              <li><b>Names matched once.</b> If a new starter's name doesn't match Paychex, a manager picks their Paychex name in Settings and the hours fill in.</li>
+              <li><b>Need it now?</b> Import Paychex hours by hand from the Schedule page.</li>
+            </ul>
+          </div>
+          <div class="sg-pa reveal" data-sg-pay aria-hidden="true">
+            <div class="sg-pa-top"><b>Scheduled vs actual</b><span class="sg-chip"><i></i>Last updated <em data-sg-ago>just now</em></span></div>
+            <div class="sg-pa-head"><span></span><span>Wk Sched</span><span>Actual</span></div>
+            <div class="sg-pa-row" data-s="36" data-a="37.5"><span class="sg-who"><i></i><small>Caregiver</small></span><b class="s">36h</b><b class="a">—</b></div>
+            <div class="sg-pa-row" data-s="24" data-a="24"><span class="sg-who"><i></i><small>Med Tech</small></span><b class="s">24h</b><b class="a">—</b></div>
+            <div class="sg-pa-row" data-s="36" data-a="41.5"><span class="sg-who"><i></i><small>Caregiver</small></span><b class="s">36h</b><b class="a">—</b></div>
+            <div class="sg-pa-row sg-new" data-s="24" data-a="23"><span class="sg-who"><i></i><small>Caregiver · new starter</small></span><b class="s">24h</b><b class="a">—</b><span class="sg-match">Paychex name matched</span></div>
+            <span class="sg-sample">Sample hours</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- REAL SCREENS -->
+      <section class="section sg-screens-section">
+        <div class="container">
+          <header class="sg-head reveal">
+            <span class="sg-label">Inside StaffGuard</span>
+            <h2>One grid to build the week, <em>four ways to see it.</em></h2>
+            <p>Grid for building, Calendar for who works each day, Daily for one shift hour by hour, and Multi-week for eight weeks side by side.</p>
+          </header>
+          <div class="sg-shots reveal" data-sg-shots>
+            <div class="sg-shot-tabs">
+              <button type="button" class="is-on"><span>Schedule</span><i></i></button>
+              <button type="button"><span>Roster</span><i></i></button>
+              <button type="button"><span>Reports</span><i></i></button>
+              <button type="button"><span>Configuration</span><i></i></button>
+            </div>
+            <div class="sg-shot-frame">
+              <img class="is-on" src="../Solutions Graphics/StaffGuard Graphics/staffguard-schedule@2x.png" decoding="async" alt="StaffGuard weekly schedule grid with statuses, scheduled hours and actual hours" />
+              <img src="../Solutions Graphics/StaffGuard Graphics/staffguard-roster@2x.png" decoding="async" alt="StaffGuard employee roster with filters and hours against target" loading="lazy" />
+              <img src="../Solutions Graphics/StaffGuard Graphics/staffguard-reports@2x.png" decoding="async" alt="StaffGuard reports page with a daily overtime report schedule" loading="lazy" />
+              <img src="../Solutions Graphics/StaffGuard Graphics/staffguard-configuration@2x.png" decoding="async" alt="StaffGuard configuration with floors, resident counts and roles" loading="lazy" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROSTER + CONFIG -->
+      <section class="section sg-fit-section">
+        <div class="container">
+          <header class="sg-head reveal">
+            <span class="sg-label">Roster and configuration</span>
+            <h2>Set up to match <em>how your community works.</em></h2>
+          </header>
+          <div class="sg-fit">
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Find anyone</h3><p>Search by name and filter by role, shift, Full-time or PRN, and floor.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Preferences that count</h3><p>Preferred days, days they can't work, time off and rotation patterns all feed the Auto button.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v6h6M9 13l6 5M15 13l-6 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Excel in, Excel out</h3><p>Export the roster, edit it, and import it back, with a preview of every change before it's saved.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1M16 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Inactive, not deleted</h3><p>People on leave come off the grid but keep their history. No deleting and re-entering.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span><h3>Beds and residents</h3><p>Bed capacity and Assisted Living and Memory Care counts drive the staffing rules, and stay in view in the top bar.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Shifts and breaks</h3><p>Your Day and Night shift times, unpaid meal break deductions, and your hours-per-resident-day target.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Your own roles</h3><p>Caregiver, Med Tech and Dining to start, plus any you add, like Cook or Concierge.</p></article>
+            <article class="reveal"><span class="sg-ico"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="16" y="9" width="6" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 18h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Every community, any device</h3><p>Switch communities from the top bar. Works on computer, tablet or phone, in light or dark theme.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="section sg-cta-section">
+        <div class="container">
+          <div class="sg-cta reveal">
+            <span class="sg-label sg-label-light">StaffGuard</span>
+            <h2>Build next week <em>with no surprises.</em></h2>
+            <p>See StaffGuard set up for your communities, roles and shift times.</p>
+            <div class="hero-actions" style="justify-content:center;">
+              <a class="cta" href="../index.html#contact">
+                <span class="cta-text">Book a Demo</span>
+                <span class="cta-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="foot-brand">
+          <img src="../Highlands IT Solutions.png" alt="Highlands AI Solutions" class="foot-logo-img" />
+        </div>
+        <div class="foot-links">
+          <a href="../index.html#solutions">Solutions</a>
+
+          <a href="../case-studies.html">Case Studies</a>
+          <a href="../index.html#about">About</a>
+          <a href="../index.html#contact">Contact</a>
+        </div>
+        <div class="foot-meta">© <span id="yr"></span> Highlands AI Solutions. Part of the Highlands Senior Living family.</div>
+      </div>
+    </footer>
+
+    <script src="../script.js?v=44"></script>
+    <!-- SeniorChat Widget -->
+    <style>
+      #seniorchat-widget {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        width: 320px;
+        height: 560px;
+        border: none;
+        z-index: 999999;
+        background: transparent;
+        pointer-events: none;
+      }
+    </style>
+    <iframe
+      id="seniorchat-widget"
+      src="https://close-sales-fast.base44.app/widget?widgetId=6a168a72fe06b4006569d97f"
+      allowtransparency="true"
+      scrolling="no"
+      onload="this.style.pointerEvents='all'">
+    </iframe>
+    <!-- End SeniorChat Widget -->
+  </body>
+</html>

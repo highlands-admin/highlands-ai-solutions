@@ -1000,7 +1000,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
         s.tabIndex = k === n ? 0 : -1;
       });
       cards.forEach((c, k) => c.classList.toggle('is-active', k === n));
-      if (auto) timer = setTimeout(() => select((n + 1) % stops.length), 4800);
+      if (auto) timer = setTimeout(() => select((n + 1) % stops.length), 2400);
     };
     stops.forEach((s, k) => {
       s.addEventListener('click', () => select(k));
@@ -1047,9 +1047,11 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
       cap.classList.remove('is-swap'); void cap.offsetWidth; cap.classList.add('is-swap');
       cur = n;
     };
-    // automatic: turn to the next module every 3 seconds while the binder is on screen
+    // automatic: turn to the next module every 2 seconds while the binder is on screen,
+    // with a line filling along the open tab so it's clear the next page is coming
     let auto = null, binderInView = false;
-    const schedule = () => { clearTimeout(auto); if (binderInView && !reduce) auto = setTimeout(() => { open((cur + 1) % tabs.length); schedule(); }, 3000); };
+    const runBar = () => { tabs.forEach((x) => x.classList.remove('is-run')); if (!binderInView || reduce) return; void tabs[cur].offsetWidth; tabs[cur].classList.add('is-run'); };
+    const schedule = () => { clearTimeout(auto); if (binderInView && !reduce) auto = setTimeout(() => { open((cur + 1) % tabs.length); schedule(); }, 2000); runBar(); };
     if ('IntersectionObserver' in window) new IntersectionObserver((en) => { binderInView = en.some((e) => e.isIntersecting); schedule(); }, { threshold: 0.25 }).observe(binder);
     tabs.forEach((t, k) => {
       t.addEventListener('click', () => { open(k); schedule(); });
@@ -1454,5 +1456,170 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     const cards = [...marks.querySelectorAll('.hb-mark')];
     const show = (n) => { tabs.forEach((t, k) => t.classList.toggle('on', k === n)); const f = tabs[n].textContent; cards.forEach((c) => c.classList.toggle('is-out', f !== 'All' && c.dataset.f !== f)); };
     if (!reduce) looper(marks, (at) => { let i = 0; const tick = () => { show(i % tabs.length); i++; at(2200, tick); }; tick(); }, 0.3);
+  }
+})();
+
+// StaffGuard page: the week auto-fills and overtime is caught, coverage by the hour,
+// pass/fail stamps, scheduled vs actual, and the screenshot tabs
+(function staffGuardPage() {
+  if (!document.body.classList.contains('sg-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+  const looper = (el, play, threshold) => {
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    onView(el, (on) => { ts.forEach(clearTimeout); ts = []; if (on) play(at); }, threshold);
+  };
+  const band = (h) => (h >= 40 ? 'r' : h >= 30 ? 'o' : 'g');
+
+  // hero: Auto fills the week column by column, hours count up,
+  // then adding one more shift triggers the overtime warning and it's cancelled
+  const board = document.querySelector('[data-sg-board]');
+  if (board) {
+    const rows = [...board.querySelectorAll('.sg-row[data-h]')];
+    const cells = rows.map((r) => [...r.querySelectorAll('.c')]);
+    const cursor = board.querySelector('.sg-cursor');
+    const aim = (el) => {
+      let x = 0, y = 0, n = el;
+      while (n && n !== board) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      cursor.style.setProperty('--cx', (x + el.offsetWidth * 0.55) + 'px');
+      cursor.style.setProperty('--cy', (y + el.offsetHeight * 0.55) + 'px');
+    };
+    const setHrs = (r, h) => { const b = r.querySelector('.sg-hrs'); b.textContent = h + 'h'; b.className = 'sg-hrs ' + (h ? band(h) : ''); };
+    const countHrs = (r, to) => { const t0 = performance.now(); const step = (now) => { const p = Math.min((now - t0) / 900, 1); setHrs(r, Math.round(to * p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    const reset = () => {
+      board.className = 'sg-board';
+      cells.flat().forEach((c) => c.classList.remove('is-on', 'is-pop', 'is-press'));
+      rows.forEach((r) => setHrs(r, 0));
+    };
+    const fillAll = () => { cells.flat().forEach((c) => c.classList.add('is-on')); rows.forEach((r) => setHrs(r, +r.dataset.h)); };
+    const play = (at) => {
+      reset();
+      const auto = board.querySelector('.sg-auto');
+      at(300, () => { aim(auto); board.classList.add('is-cursor'); });
+      at(1300, () => board.classList.add('is-auto'));
+      at(1550, () => board.classList.remove('is-auto'));
+      for (let d = 0; d < 7; d++) {
+        at(1700 + d * 170, () => cells.forEach((row) => { row[d].classList.add('is-on', 'is-pop'); }));
+      }
+      at(2900, () => rows.forEach((r) => countHrs(r, +r.dataset.h)));
+      const target = board.querySelector('[data-sg-click]');
+      at(4300, () => aim(target));
+      at(5200, () => target.classList.add('is-press'));
+      at(5450, () => { target.classList.remove('is-press'); board.classList.add('is-warn'); });
+      at(6700, () => aim(board.querySelector('.sg-cancel')));
+      at(7600, () => board.classList.add('is-cancel'));
+      at(7850, () => { board.classList.remove('is-warn', 'is-cancel'); board.classList.add('is-toast'); });
+      at(8300, () => board.classList.remove('is-cursor'));
+      at(10000, () => board.classList.remove('is-toast'));
+      at(11000, () => play(at));
+    };
+    if (reduce) fillAll(); else looper(board, play, 0.3);
+  }
+
+  // build steps: auto-advance along the rail, click any step
+  const build = document.querySelector('[data-sg-build]');
+  if (build) {
+    const dots = [...build.querySelectorAll('.sg-rail li')];
+    const steps = [...build.querySelectorAll('.sg-step')];
+    const rail = build.querySelector('.sg-rail');
+    let cur = 0, timer = null, inView = false;
+    const show = (n) => {
+      cur = n;
+      dots.forEach((d, k) => { d.classList.toggle('is-on', k === n); d.classList.toggle('is-done', k < n); });
+      steps.forEach((s, k) => s.classList.toggle('is-on', k === n));
+      rail.style.setProperty('--p', n / (dots.length - 1));
+      // restart the countdown bar so it's clear the next step is coming
+      const bar = build.querySelector('.sg-build-bar');
+      bar.classList.remove('is-run'); void bar.offsetWidth; if (inView && !reduce) bar.classList.add('is-run');
+    };
+    const DUR = 1900;
+    build.style.setProperty('--dur', DUR + 'ms');
+    const schedule = () => { clearTimeout(timer); if (inView && !reduce) timer = setTimeout(() => { show((cur + 1) % dots.length); schedule(); }, DUR); };
+    dots.forEach((d, k) => d.addEventListener('click', () => { show(k); schedule(); }));
+    show(0);
+    onView(build, (on) => { inView = on; if (on) show(cur); schedule(); }, 0.35);
+  }
+
+  // staffing health: each day's 24 hour tiles light up, a gap is found, cover is suggested
+  const hc = document.querySelector('[data-sg-health]');
+  if (hc) {
+    const wrap = hc.querySelector('[data-sg-tiles]');
+    const days = [...hc.querySelectorAll('.sg-days span')];
+    const gapLabel = hc.querySelector('[data-sg-gap]');
+    for (let i = 0; i < 24; i++) wrap.appendChild(document.createElement('i'));
+    const tiles = [...wrap.children];
+    // hour index 0 = 7 AM; [yellow hours], [red hours]
+    const pattern = [[[12], [13]], [[5], [11, 12]], [[0, 23], [12]], [[18], [6, 7]], [[13], [12]], [[11], [19]], [[6, 12], [0]]];
+    const label = (i) => { const h = (7 + i) % 24; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
+    const showDay = (at, d) => {
+      days.forEach((s, k) => s.classList.toggle('is-on', k === d));
+      hc.classList.remove('is-suggest');
+      tiles.forEach((t) => { t.className = ''; });
+      const [ys, rs] = pattern[d];
+      tiles.forEach((t, i) => at(120 + i * 35, () => { t.classList.add('is-on'); if (ys.includes(i)) t.classList.add('y'); if (rs.includes(i)) t.classList.add('r'); }));
+      at(1300, () => { tiles[rs[0]].classList.add('is-hit'); gapLabel.textContent = 'Short at ' + label(rs[0]); hc.classList.add('is-suggest'); });
+    };
+    const play = (at) => { let d = 0; const tick = () => { showDay(at, d % 7); d++; at(3800, tick); }; tick(); };
+    if (reduce) { days[0].classList.add('is-on'); tiles.forEach((t, i) => { t.classList.add('is-on'); if (pattern[0][0].includes(i)) t.classList.add('y'); if (pattern[0][1].includes(i)) t.classList.add('r'); }); hc.classList.add('is-suggest'); }
+    else looper(hc, play, 0.3);
+  }
+
+  // compliance: stamps land one by one, the fail is fixed on the grid and flips to PASS
+  const rep = document.querySelector('[data-sg-report]');
+  if (rep) {
+    const items = [...rep.querySelectorAll('.sg-shifts li')];
+    const fail = rep.querySelector('[data-fail]');
+    const play = (at) => {
+      rep.classList.remove('is-fix', 'is-dept');
+      items.forEach((li) => li.classList.remove('is-on', 'is-fixed'));
+      fail.querySelector('em').textContent = 'FAIL';
+      items.forEach((li, k) => at(300 + k * 380, () => li.classList.add('is-on')));
+      at(600, () => rep.classList.add('is-dept'));
+      at(3300, () => rep.classList.add('is-fix'));
+      at(4300, () => { fail.classList.add('is-fixed'); fail.querySelector('em').textContent = 'PASS'; });
+      at(8500, () => play(at));
+    };
+    if (reduce) { items.forEach((li) => li.classList.add('is-on')); rep.classList.add('is-dept'); }
+    else looper(rep, play, 0.3);
+  }
+
+  // scheduled vs actual: Paychex hours arrive, the new starter's name is matched
+  const pa = document.querySelector('[data-sg-pay]');
+  if (pa) {
+    const rows = [...pa.querySelectorAll('.sg-pa-row')];
+    const ago = pa.querySelector('[data-sg-ago]');
+    const land = (r) => { const a = r.querySelector('b.a'); a.textContent = r.dataset.a + 'h'; a.className = 'a ' + (+r.dataset.a > +r.dataset.s + 2 || +r.dataset.a >= 40 ? 'r' : 'g'); r.classList.remove('is-land'); void r.offsetWidth; r.classList.add('is-land'); };
+    const play = (at) => {
+      rows.forEach((r) => { r.classList.remove('is-land', 'is-matched'); const a = r.querySelector('b.a'); a.textContent = '—'; a.className = 'a'; });
+      pa.classList.remove('is-sync'); ago.textContent = '1 hour ago';
+      at(700, () => { pa.classList.add('is-sync'); ago.textContent = 'just now'; });
+      rows.slice(0, 3).forEach((r, k) => at(1000 + k * 300, () => land(r)));
+      at(2900, () => rows[3].classList.add('is-matched'));
+      at(3800, () => land(rows[3]));
+      at(8000, () => play(at));
+    };
+    if (reduce) rows.forEach(land); else looper(pa, play, 0.3);
+  }
+
+  // screenshots: tabs auto-advance with a progress line; click to pick
+  const shots = document.querySelector('[data-sg-shots]');
+  if (shots) {
+    const tabs = [...shots.querySelectorAll('.sg-shot-tabs button')];
+    const imgs = [...shots.querySelectorAll('.sg-shot-frame img')];
+    let cur = 0, timer = null, inView = false;
+    const DUR = 4000;
+    shots.style.setProperty('--dur', DUR + 'ms');
+    const show = (n) => {
+      cur = n;
+      tabs.forEach((t, k) => { t.classList.remove('is-on'); if (k === n) { void t.offsetWidth; t.classList.add('is-on'); } });
+      imgs.forEach((im, k) => im.classList.toggle('is-on', k === n));
+    };
+    const schedule = () => { clearTimeout(timer); shots.classList.toggle('is-paused', !inView || reduce); if (inView && !reduce) timer = setTimeout(() => { show((cur + 1) % tabs.length); schedule(); }, DUR); };
+    tabs.forEach((t, k) => t.addEventListener('click', () => { show(k); schedule(); }));
+    onView(shots, (on) => { inView = on; if (on) show(cur); schedule(); }, 0.35);
   }
 })();
