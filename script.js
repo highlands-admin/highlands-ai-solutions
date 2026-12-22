@@ -1954,3 +1954,692 @@ else fitChatWidget();
     buttonText.textContent = 'Request a Demo';
   };
 })();
+
+// Highlands Surveys page (redesign): hero pings, count-ups, the loop orbit, the try-it survey with a
+// live inbox, the clickable dashboard, passwordless sign-in and the "nothing can be deleted" demo
+(function surveyRedesign() {
+  if (!document.body.classList.contains('sv-page')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onView = (el, cb, threshold = 0.3) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    new IntersectionObserver((en) => cb(en.some((e) => e.isIntersecting)), { threshold }).observe(el);
+  };
+  const swap = (el) => { el.classList.remove('is-swap'); void el.offsetWidth; el.classList.add('is-swap'); };
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const tween = (from, to, ms, fn) => {
+    if (reduce || ms <= 0) { fn(to); return; }
+    const t0 = performance.now();
+    const step = (now) => { const p = Math.min(1, (now - t0) / ms); fn(from + (to - from) * ease(p)); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+
+  // hero: when the demo card submits, the notifications pop in
+  const card = document.querySelector('[data-sv-live]');
+  const pings = [...document.querySelectorAll('.sv4-ping')];
+  if (card && pings.length) {
+    let t1 = null, t2 = null;
+    new MutationObserver(() => {
+      clearTimeout(t1); clearTimeout(t2);
+      if (card.classList.contains('is-done')) {
+        t1 = setTimeout(() => pings[0].classList.add('is-on'), 400);
+        t2 = setTimeout(() => pings[1] && pings[1].classList.add('is-on'), 1300);
+      } else pings.forEach((p) => p.classList.remove('is-on'));
+    }).observe(card, { attributes: true, attributeFilter: ['class'] });
+    if (reduce) pings.forEach((p) => p.classList.add('is-on'));
+  }
+
+  // proof strip count-ups (the "deletable responses" one counts down to zero)
+  document.querySelectorAll('[data-count]').forEach((el) => {
+    const to = parseFloat(el.dataset.count), from = parseFloat(el.dataset.from || '0');
+    let done = false;
+    onView(el, (on) => { if (!on || done) return; done = true; tween(from, to, 1400, (v) => { el.textContent = String(Math.round(v)); }); }, 0.6);
+  });
+
+  // the loop: a dot travels round the ring, lighting Collect → Route → Act → Grow
+  const orbit = document.querySelector('[data-orbit]');
+  if (orbit) {
+    const nodes = [...orbit.querySelectorAll('.sv4-node')];
+    const items = [...document.querySelectorAll('[data-loop-list] li')];
+    const word = orbit.querySelector('[data-orbit-word]');
+    const names = ['Collect', 'Route', 'Act', 'Grow'];
+    let k = 0, timer = null, inView = false;
+    const light = (n) => {
+      nodes.forEach((x, i) => x.classList.toggle('is-on', i === n));
+      items.forEach((x, i) => x.classList.toggle('is-on', i === n));
+      if (word.textContent !== names[n]) { word.textContent = names[n]; swap(word); }
+    };
+    const setAngle = (deg) => { orbit.style.setProperty('--a', `${deg}deg`); orbit.style.setProperty('--trail', (deg / 360 * 100).toFixed(2)); };
+    const go = (n) => {
+      const fromDeg = k === 3 && n === 0 ? -90 : k * 90;
+      const toDeg = n * 90;
+      if (k === 3 && n === 0) setAngle(0);
+      tween(fromDeg < 0 ? 0 : fromDeg, toDeg, 900, setAngle);
+      k = n;
+      setTimeout(() => light(n), reduce ? 0 : 650);
+    };
+    const schedule = () => { clearTimeout(timer); if (inView) timer = setTimeout(() => { go((k + 1) % 4); schedule(); }, 3000); };
+    items.forEach((li, i) => li.addEventListener('click', () => { if (i !== k) go(i); schedule(); }));
+    setAngle(0); light(0);
+    onView(orbit, (on) => { inView = on; schedule(); }, 0.35);
+  }
+
+  // try it: one survey for all eight communities; the answer is routed to the chosen community's inbox
+  const tryEl = document.querySelector('[data-try]');
+  if (tryEl) {
+    const form = tryEl.querySelector('.sv4-form');
+    const qs = [...tryEl.querySelectorAll('[data-q]')];
+    const bar = tryEl.querySelector('[data-try-bar]');
+    const stepLabel = tryEl.querySelector('[data-try-step]');
+    const community = tryEl.querySelector('[data-try-community]');
+    const needMsg = tryEl.querySelector('[data-need-msg]');
+    const careWho = tryEl.querySelector('[data-care-who]');
+    const field = tryEl.querySelector('[data-contact-field]');
+    const submit = tryEl.querySelector('[data-try-submit]');
+    const done = tryEl.querySelector('.sv4-done');
+    const nudgeText = tryEl.querySelector('[data-nudge-text]');
+    const route = tryEl.querySelector('[data-route]');
+    const routeLabel = tryEl.querySelector('[data-route-label]');
+    const boxes = [...tryEl.querySelectorAll('[data-box]')];
+    const flyer = tryEl.querySelector('[data-flyer]');
+    const inbox = tryEl.querySelector('[data-inbox]');
+    const empty = tryEl.querySelector('[data-inbox-empty]');
+    const meta = [['Section 1 of 5', 10], ['Section 2 of 5', 35], ['Section 2 of 5', 58], ['Section 5 of 5', 85], ['Submitted', 100]];
+    const NUDGE = ['Start here: pick a community', 'Tap a number from 1 to 5', 'Tap a number. A low score shows the follow-up path', 'Choose Yes or No, then submit', ''];
+    let st = {}, timers = [], idleT = null, step = 0;
+    boxes.forEach((b, i) => b.style.setProperty('--i', i));
+
+    // idle cue: after a few seconds without a tap, the current answers start to glow in turn
+    const idle = () => { form.classList.remove('is-idle'); clearTimeout(idleT); if (!reduce && step < 4) idleT = setTimeout(() => { if (!form.classList.contains('is-auto')) form.classList.add('is-idle'); }, 2200); };
+    const setRouteLabel = (text) => { if (routeLabel.textContent === text) return; routeLabel.textContent = text; swap(routeLabel); };
+    const target = () => boxes.find((b) => b.dataset.box === community.value);
+    const markTarget = () => {
+      const t = target();
+      boxes.forEach((b) => { b.classList.toggle('is-target', b === t); b.classList.toggle('is-dim', !!t && b !== t); });
+      route.classList.toggle('is-scan', !t);
+      setRouteLabel(t ? `Responses from ${community.value} go to its Executive Director` : 'Each response is sent to the community the family picks.');
+    };
+    const show = (n) => {
+      step = n;
+      qs.forEach((q, i) => q.classList.toggle('is-active', i === n));
+      stepLabel.textContent = meta[n][0];
+      bar.style.width = `${meta[n][1]}%`;
+      form.classList.toggle('is-done', n === 4);
+      if (NUDGE[n]) nudgeText.textContent = n === 0 && community.value ? 'Now choose Resident or Family Member' : NUDGE[n];
+      idle();
+    };
+    const later = (ms, fn) => timers.push(setTimeout(fn, reduce ? 0 : ms));
+    const check = (group, btn) => group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b === btn)));
+    const mail = (cls, title, text) => {
+      const m = document.createElement('div');
+      m.className = `sv4-mail ${cls}`;
+      const b = document.createElement('b'); b.textContent = title;
+      const s = document.createElement('span'); s.textContent = text;
+      const to = document.createElement('small'); to.className = 'to'; to.textContent = `To: ${community.value} Executive Director · cc head office`;
+      const e = document.createElement('em'); e.textContent = 'just now';
+      s.appendChild(to);
+      m.append(b, s, e);
+      empty.hidden = true;
+      inbox.insertBefore(m, inbox.firstChild);
+    };
+    const fly = (box) => {
+      // the envelope travels from the left edge of the board into the chosen mailbox
+      const r = route.getBoundingClientRect(), t = box.getBoundingClientRect();
+      flyer.style.setProperty('--fx0', '-30px');
+      flyer.style.setProperty('--fy0', `${r.height * 0.55}px`);
+      flyer.style.setProperty('--fx', `${t.left - r.left + t.width / 2 - 17}px`);
+      flyer.style.setProperty('--fy', `${t.top - r.top + 6}px`);
+      flyer.classList.remove('is-fly'); void flyer.offsetWidth; flyer.classList.add('is-fly');
+    };
+    const bump = (box) => {
+      const n = box.querySelector('b');
+      n.textContent = String(parseInt(n.textContent, 10) + 1);
+      box.classList.add('has-mail');
+      n.classList.remove('is-bump'); void n.offsetWidth; n.classList.add('is-bump');
+    };
+    const reset = () => {
+      timers.forEach(clearTimeout); timers = []; st = {};
+      tryEl.querySelectorAll('[aria-checked]').forEach((b) => b.setAttribute('aria-checked', 'false'));
+      tryEl.querySelectorAll('.sv4-scale button').forEach((b) => b.classList.remove('is-picked'));
+      field.classList.remove('is-open');
+      submit.disabled = true;
+      done.classList.remove('has-contact', 'is-happy');
+      needMsg.classList.remove('is-on');
+      show(0);
+      markTarget();
+    };
+    community.addEventListener('change', () => {
+      community.classList.remove('is-need'); needMsg.classList.remove('is-on');
+      markTarget();
+      nudgeText.textContent = 'Now choose Resident or Family Member';
+      idle();
+    });
+    tryEl.querySelectorAll('[data-role]').forEach((btn) => btn.addEventListener('click', () => {
+      if (!community.value) {
+        // routing depends on the community, just like the real survey
+        community.classList.remove('is-need'); void community.offsetWidth; community.classList.add('is-need');
+        needMsg.classList.add('is-on');
+        community.focus({ preventScroll: true });
+        return;
+      }
+      check(btn.parentElement, btn);
+      st.role = btn.dataset.role;
+      careWho.textContent = st.role === 'resident' ? 'you receive' : 'your family member receives';
+      swap(careWho);
+      later(450, () => show(1));
+    }));
+    tryEl.querySelectorAll('[data-scale]').forEach((scale) => {
+      const btns = [...scale.querySelectorAll('button')];
+      btns.forEach((btn, i) => {
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-label', `${i + 1} out of 5`);
+        btn.addEventListener('click', () => {
+          btns.forEach((b) => { b.classList.toggle('is-picked', b === btn); b.setAttribute('aria-checked', String(b === btn)); });
+          st[scale.dataset.scale] = i + 1;
+          later(450, () => show(scale.dataset.scale === 'overall' ? 2 : 3));
+        });
+      });
+    });
+    tryEl.querySelectorAll('[data-contact]').forEach((btn) => btn.addEventListener('click', () => {
+      check(btn.parentElement, btn);
+      st.contact = btn.dataset.contact === 'yes';
+      field.classList.toggle('is-open', st.contact);
+      submit.disabled = false;
+      nudgeText.textContent = 'Now tap Submit feedback';
+      idle();
+    }));
+    submit.addEventListener('click', () => {
+      const low = Math.min(st.overall || 5, st.care || 5) <= 3;
+      const happy = (st.overall || 0) >= 4 && (st.care || 0) >= 4;
+      const box = target();
+      done.classList.toggle('has-contact', !!st.contact);
+      done.classList.toggle('is-happy', happy);
+      show(4);
+      const who = st.role === 'resident' ? 'Resident' : 'Family Member';
+      setRouteLabel(`Sending to ${community.value}…`);
+      later(150, () => fly(box));
+      later(1000, () => {
+        bump(box);
+        setRouteLabel(`Delivered to ${community.value}'s Executive Director`);
+        mail('', `New survey response · ${community.value}`,
+          `${who} · overall ${st.overall}/5 · care ${st.care}/5${low ? ' · flagged' : ''}${st.contact ? ' · contact requested' : ''}`);
+      });
+      if (low && st.contact) {
+        later(1900, () => fly(box));
+        later(2750, () => { bump(box); mail('esc', 'Follow-up requested: please schedule a call', `Low rating from a ${who.toLowerCase()} who asked to be contacted. Reach them at (555) 010-0147.`); });
+      } else if (happy) later(1900, () => mail('rev', 'Google review invited', `The thank-you screen linked to ${community.value}'s own Google listing.`));
+    });
+    tryEl.querySelector('[data-try-again]').addEventListener('click', () => {
+      reset();
+      // keep the inbox history so people can compare paths; pick a new community to see routing again
+      community.value = '';
+      markTarget();
+      nudgeText.textContent = NUDGE[0];
+    });
+    form.addEventListener('pointerdown', idle);
+    reset();
+
+    // autoplay: the survey fills itself in on a loop, with a cursor doing the tapping. Each run is a
+    // different community and a different outcome (happy → Google review, unhappy → follow-up email).
+    // A real tap hands it to the visitor; after a few quiet seconds it carries on by itself.
+    const SCEN = [
+      ['Rome, GA', 'family', 5, 5, 'no'],
+      ['Norcross, GA', 'resident', 2, 3, 'yes'],
+      ['Columbia, SC', 'family', 4, 5, 'no'],
+      ['Jefferson, GA', 'family', 3, 2, 'yes'],
+      ['Gaston, SC', 'resident', 5, 4, 'no'],
+      ['Forest City, NC', 'family', 2, 2, 'yes'],
+      ['Cartersville, GA', 'resident', 4, 5, 'no'],
+      ['Clinton, SC', 'family', 3, 3, 'yes'],
+    ];
+    const allComm = [...community.options].filter((o) => !o.disabled).map((o) => o.value);
+    const ghost = document.createElement('span');
+    ghost.className = 'sv-cursor sv4-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = '<svg viewBox="0 0 16 16"><path d="M2 1.5 13.5 9 8 9.6 5.4 14.6Z" fill="#fff" stroke="#16323b" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    form.appendChild(ghost);
+    const mode = document.createElement('span');
+    mode.className = 'sv4-mode';
+    mode.setAttribute('aria-hidden', 'true');
+    form.appendChild(mode);
+    let autoOn = false, userMode = false, autoT = [], autoN = 0, resumeT = null, inView = false, cx = 0, cy = 0;
+    const at = (ms, fn) => autoT.push(setTimeout(fn, ms));
+    const aimAt = (el) => {
+      const f = form.getBoundingClientRect(), r = el.getBoundingClientRect();
+      cx = r.left - f.left + Math.min(r.width * 0.55, 60); cy = r.top - f.top + r.height * 0.6;
+      form.style.setProperty('--cx', `${cx}px`); form.style.setProperty('--cy', `${cy}px`);
+    };
+    const park = () => { cx = form.clientWidth * 0.82; cy = form.clientHeight * 0.92; form.style.setProperty('--cx', `${cx}px`); form.style.setProperty('--cy', `${cy}px`); };
+    const ripple = () => {
+      const r = document.createElement('i');
+      r.className = 'sv4-ripple';
+      r.style.setProperty('--rx', `${cx}px`); r.style.setProperty('--ry', `${cy}px`);
+      form.appendChild(r);
+      setTimeout(() => r.remove(), 700);
+    };
+    // move to the element, press, click
+    const tapAt = (t, get) => {
+      at(t, () => aimAt(get()));
+      at(t + 850, () => form.classList.add('is-press'));
+      at(t + 1000, () => { form.classList.remove('is-press'); ripple(); const el = get(); el.classList.remove('is-auto-tap'); void el.offsetWidth; el.classList.add('is-auto-tap'); el.click(); });
+    };
+    const clearInbox = () => { inbox.querySelectorAll('.sv4-mail').forEach((m) => m.remove()); empty.hidden = false; };
+    const stopAuto = () => { autoT.forEach(clearTimeout); autoT = []; autoOn = false; form.classList.remove('is-auto', 'is-press'); };
+    const runAuto = () => {
+      stopAuto();
+      if (reduce || userMode || !inView) return;
+      autoOn = true;
+      form.classList.add('is-auto');
+      mode.textContent = 'Playing demo';
+      const [comm, role, overall, care, contact] = SCEN[autoN % SCEN.length];
+      if (autoN % SCEN.length === 0) boxes.forEach((b) => { b.classList.remove('has-mail'); b.querySelector('b').textContent = '0'; });
+      autoN++;
+      reset();
+      community.value = ''; markTarget();
+      clearInbox();
+      park();
+      const [sOverall, sCare] = tryEl.querySelectorAll('[data-scale]');
+      // 1. open the community list: it skims a few names, then lands on this run's community
+      at(500, () => aimAt(community));
+      at(1350, () => { form.classList.add('is-press'); community.classList.add('is-auto-focus'); });
+      at(1500, () => { form.classList.remove('is-press'); ripple(); });
+      const skim = allComm.filter((c) => c !== comm).sort(() => Math.random() - 0.5).slice(0, 3).concat(comm);
+      skim.forEach((c, i) => at(1600 + i * 260, () => { community.value = c; community.dispatchEvent(new Event('change')); }));
+      at(1600 + skim.length * 260 + 200, () => community.classList.remove('is-auto-focus'));
+      // 2–5. who's answering, two ratings, the contact question, submit
+      tapAt(2900, () => tryEl.querySelector(`[data-role="${role}"]`));
+      tapAt(4700, () => sOverall.querySelectorAll('button')[overall - 1]);
+      tapAt(6500, () => sCare.querySelectorAll('button')[care - 1]);
+      tapAt(8300, () => tryEl.querySelector(`[data-contact="${contact}"]`));
+      tapAt(contact === 'yes' ? 10300 : 9900, () => submit);
+      // 6. watch it arrive, then the next community
+      at(11400, park);
+      at(16800, runAuto);
+    };
+    const takeOver = (e) => {
+      if (!e.isTrusted) return;
+      if (autoOn) {
+        stopAuto();
+        reset();
+        community.value = '';
+        markTarget();
+        clearInbox();
+        nudgeText.textContent = NUDGE[0];
+      }
+      userMode = true;
+      mode.textContent = 'Your turn';
+      form.classList.add('is-user');
+      clearTimeout(resumeT);
+      // a few quiet seconds after the visitor stops, the demo carries on
+      resumeT = setTimeout(() => { userMode = false; form.classList.remove('is-user'); runAuto(); }, step === 4 ? 6000 : 9000);
+    };
+    form.addEventListener('pointerdown', takeOver);
+    form.addEventListener('keydown', takeOver);
+    onView(tryEl, (on) => {
+      inView = on;
+      if (!on) stopAuto();
+      else if (!autoOn && !userMode) runAuto();
+    }, 0.3);
+  }
+
+  // dashboard: working tabs (Overview, Submissions, Facilities, Users), community filters, and a self-guided tour
+  const dash = document.querySelector('[data-dash]');
+  if (dash) {
+    const D = {
+      all:          { r: 34, avg: 4.00, coreq: 91.2, rec: 91.2, flag: 7, contact: 5, areas: [4.6, 4.6, 3.6, 4.1, 4.3, 4.5, 4.2, 4.5, 4.2] },
+      cartersville: { r: 4, avg: 4.00, coreq: 100, rec: 100, flag: 1, contact: 0, areas: [4.5, 4.5, 3.5, 4.0, 4.3, 4.4, 4.0, 4.5, 4.3] },
+      clinton:      { r: 3, avg: 4.00, coreq: 100, rec: 100, flag: 1, contact: 0, areas: [4.7, 4.3, 3.7, 4.0, 4.0, 4.3, 4.3, 4.0, 4.3] },
+      columbia:     { r: 3, avg: 4.67, coreq: 100, rec: 100, flag: 0, contact: 0, areas: [5.0, 4.7, 4.3, 4.7, 4.7, 4.7, 4.3, 5.0, 4.7] },
+      forestcity:   { r: 4, avg: 3.75, coreq: 75, rec: 75, flag: 1, contact: 1, areas: [4.3, 4.5, 3.3, 3.8, 4.0, 4.3, 3.8, 4.0, 4.0] },
+      gaston:       { r: 3, avg: 4.33, coreq: 100, rec: 100, flag: 0, contact: 1, areas: [4.7, 4.7, 4.0, 4.3, 4.3, 4.7, 4.3, 4.7, 4.3] },
+      jefferson:    { r: 7, avg: 4.00, coreq: 85.7, rec: 85.7, flag: 1, contact: 1, areas: [4.6, 4.7, 3.4, 4.4, 4.3, 4.6, 4.1, 4.6, 4.0] },
+      norcross:     { r: 6, avg: 3.67, coreq: 83.3, rec: 83.3, flag: 2, contact: 2, areas: [4.3, 4.5, 2.8, 3.7, 4.2, 4.3, 4.0, 3.8, 4.0] },
+      rome:         { r: 4, avg: 4.00, coreq: 100, rec: 100, flag: 1, contact: 0, areas: [4.8, 4.5, 3.8, 4.0, 4.5, 4.8, 4.3, 4.8, 4.5] },
+    };
+    // fictional demo comments
+    const Q = {
+      norcross: [['My aunt has blossomed here. She is more social than she has been in years.', 'Family Member'], ['Thank you for the birthday celebration you threw her. The photos made the whole family cry.', 'Family Member'], ['Meals arrive lukewarm on my floor. I would love to see the food come up hotter.', 'Resident']],
+      jefferson: [['The new activities calendar has made a real difference. She looks forward to Tuesday painting.', 'Family Member'], ['The staff greet my mother by name every single morning. She calls it her home now, and that says everything.', 'Family Member'], ['More variety at dinner would be welcome. The menu repeats a little too often for my taste.', 'Resident'], ['Moving Dad in was the hardest decision we ever made, and the team made it the easiest transition we could have hoped for.', 'Family Member']],
+      cartersville: [['The nurses call me before I even think to ask. I never feel out of the loop.', 'Family Member']],
+      clinton: [['I have made more friends here in a year than in the ten before it.', 'Resident']],
+      columbia: [['Every visit, the room is spotless and Mom is smiling. That is all we ever wanted.', 'Family Member']],
+      forestcity: [['Communication has really improved. A weekly update would make it even better.', 'Family Member']],
+      gaston: [['The garden club is the best part of my week.', 'Resident']],
+      rome: [['Maintenance fixed Dad\'s window the same afternoon we mentioned it.', 'Family Member']],
+    };
+    const NAMES = { norcross: 'Norcross, GA', jefferson: 'Jefferson, GA', cartersville: 'Cartersville, GA', clinton: 'Clinton, SC', columbia: 'Columbia, SC', forestcity: 'Forest City, NC', gaston: 'Gaston, SC', rome: 'Rome, GA' };
+    // demo submissions: [date, community, respondent, satisfaction, recommend, flagged, contact]
+    const SUBS = [
+      ['Dec 21, 2026', 'norcross', 'Family Member', 5, 'Yes', 0, 0],
+      ['Dec 20, 2026', 'jefferson', 'Family Member', 4, 'Yes', 0, 0],
+      ['Dec 18, 2026', 'norcross', 'Resident', 3, 'Yes', 1, 1],
+      ['Dec 17, 2026', 'jefferson', 'Resident', 4, 'Yes', 0, 0],
+      ['Dec 15, 2026', 'cartersville', 'Family Member', 5, 'Yes', 0, 0],
+      ['Dec 14, 2026', 'rome', 'Family Member', 4, 'Yes', 0, 0],
+      ['Dec 12, 2026', 'columbia', 'Family Member', 5, 'Yes', 0, 0],
+      ['Dec 11, 2026', 'norcross', 'Family Member', 1, 'No', 1, 1],
+      ['Dec 9, 2026', 'gaston', 'Resident', 4, 'Yes', 0, 1],
+      ['Dec 7, 2026', 'rome', 'Resident', 3, 'Yes', 1, 0],
+      ['Dec 6, 2026', 'jefferson', 'Family Member', 2, 'No', 1, 1],
+      ['Nov 23, 2026', 'forestcity', 'Family Member', 2, 'No', 1, 1],
+      ['Nov 21, 2026', 'clinton', 'Resident', 3, 'Yes', 1, 0],
+      ['Oct 31, 2026', 'cartersville', 'Resident', 3, 'Yes', 1, 0],
+    ];
+    const FAC = [
+      ['Cartersville, GA', 'cartersville.ed@example.com', '', 'g.page/r/CUA4dIuef6rSEAE/review'],
+      ['Clinton, SC', 'clinton.ed@example.com', '', ''],
+      ['Columbia, SC', 'columbia.ed@example.com', '', ''],
+      ['Forest City, NC', 'forestcity.ed@example.com', 'regional@example.com', 'g.page/r/CUV2PvKcujCWEAE/review'],
+      ['Gaston, SC', 'gaston.ed@example.com', 'regional@example.com', 'g.page/r/CY1zICIF4w2tEAE/review'],
+      ['Jefferson, GA', 'jefferson.ed@example.com', '', 'g.page/r/CXRq17DKn6Q5EAE/review'],
+      ['Norcross, GA', 'norcross.ed@example.com', '', 'g.page/r/CdDWnId40CQmEAE/review'],
+      ['Rome, GA', 'rome.ed@example.com', '', 'g.page/r/CS5-YCWEGMIsEAE/review'],
+    ];
+    const USERS = [
+      ['Alex Morgan', 'admin@example.com', 'All communities (admin)'],
+      ['Casey Brooks', 'cartersville.ed@example.com', 'Cartersville, GA'],
+      ['Jordan Pierce', 'jefferson.ed@example.com', 'Jefferson, GA'],
+      ['Riley Shaw', 'regional@example.com', 'Columbia, SC, Forest City, NC, Gaston, SC'],
+      ['Sam Whitaker', 'norcross.ed@example.com', 'Norcross, GA'],
+    ];
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    // star rating behind each fictional comment
+    const STARS = { norcross: [5, 5, 2], jefferson: [5, 5, 3, 5], cartersville: [5], clinton: [5], columbia: [5], forestcity: [4], gaston: [5], rome: [5] };
+    const quotesFor = (c) => (c === 'all'
+      ? [['norcross', 0], ['norcross', 1], ['jefferson', 0], ['jefferson', 1]].map(([cc, i]) => [...Q[cc][i], cc, STARS[cc][i]])
+      : Q[c].map((q, i) => [...q, c, STARS[c][i]]));
+    const pills = [...dash.querySelectorAll('[data-pills] button')];
+    const pillBox = dash.querySelector('[data-pills]');
+    const thumb = dash.querySelector('.sv4-pill-thumb');
+    const qStars = [...dash.querySelectorAll('[data-quote-stars] i')];
+    const qAv = dash.querySelector('[data-quote-av]');
+    // the teal highlight slides to the selected community
+    const moveThumb = () => {
+      const on = pills.find((p) => p.dataset.c === cur) || pills[0];
+      if (!on.offsetWidth) return;
+      thumb.style.setProperty('--tx', `${on.offsetLeft}px`);
+      thumb.style.setProperty('--tw', `${on.offsetWidth}px`);
+      thumb.style.setProperty('--ty', `${on.offsetTop}px`);
+      if (pillBox.scrollWidth > pillBox.clientWidth + 2) pillBox.scrollTo({ left: on.offsetLeft - 24, behavior: reduce ? 'auto' : 'smooth' });
+    };
+    window.addEventListener('resize', () => moveThumb());
+    const tabs = [...dash.querySelectorAll('[data-tab]')];
+    const panes = [...dash.querySelectorAll('[data-pane]')];
+    const k = (n) => dash.querySelector(`[data-k="${n}"]`);
+    const bars = [...dash.querySelectorAll('[data-bars] li')];
+    const quote = dash.querySelector('[data-quote]');
+    const qText = dash.querySelector('[data-quote-text]');
+    const qMeta = dash.querySelector('[data-quote-meta]');
+    const dots = dash.querySelector('[data-quote-dots]');
+    const subTable = dash.querySelector('[data-sub-table]');
+    const subShow = dash.querySelector('[data-sub-show]');
+    const subReset = dash.querySelector('[data-sub-reset]');
+    const subCount = dash.querySelector('[data-sub-count]');
+    const exportBtn = dash.querySelector('[data-export]');
+    let cur = 'all', view = 'overview', shown = { r: 0, avg: 0, coreq: 0, rec: 0, flag: 0, contact: 0 }, qs = [], qi = 0, qTimer = null, inView = false, touched = false;
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const clearTs = () => { ts.forEach(clearTimeout); ts = []; };
+    const colour = (v) => (v < 3 ? 'var(--sv4-red)' : v < 4 ? 'var(--sv4-amber)' : 'var(--sv-leaf)');
+
+    // ---- overview ----
+    const setQuote = (i) => {
+      qi = i;
+      const [text, who, c, stars] = qs[i];
+      // the comment writes itself in, word by word
+      qText.textContent = '';
+      text.split(' ').forEach((w, j) => {
+        const sp = el('span', 'w', `${w} `);
+        sp.style.setProperty('--d', `${180 + j * 45}ms`);
+        qText.appendChild(sp);
+      });
+      qMeta.textContent = `${NAMES[c]} · ${who}`;
+      qAv.textContent = NAMES[c][0];
+      quote.classList.toggle('is-low', stars <= 3);
+      qStars.forEach((st, j) => { st.classList.toggle('is-on', j < stars); st.style.setProperty('--d', `${j * 90}ms`); });
+      swap(quote);
+      [...dots.children].forEach((d, j) => { d.classList.remove('is-on'); if (j === i) { void d.offsetWidth; d.classList.add('is-on'); } });
+      // in the all-communities view, the community the comment came from glows
+      pills.forEach((p) => p.classList.toggle('is-voice', cur === 'all' && p.dataset.c === c));
+    };
+    const rotate = () => { clearTimeout(qTimer); if (inView && view === 'overview' && qs.length > 1 && !reduce) qTimer = setTimeout(() => { setQuote((qi + 1) % qs.length); rotate(); }, 4500); };
+    const renderOverview = () => {
+      const d = D[cur];
+      const from = { ...shown };
+      tween(0, 1, 700, (t) => {
+        const v = (key) => from[key] + (d[key] - from[key]) * t;
+        k('responses').textContent = String(Math.round(v('r')));
+        k('avg').textContent = v('avg').toFixed(2);
+        k('coreq').textContent = `${v('coreq').toFixed(1)}%`;
+        k('recommend').textContent = `${v('rec').toFixed(1)}%`;
+        k('flagged').textContent = String(Math.round(v('flag')));
+        k('contact').textContent = String(Math.round(v('contact')));
+      });
+      shown = { r: d.r, avg: d.avg, coreq: d.coreq, rec: d.rec, flag: d.flag, contact: d.contact };
+      dash.querySelector('[data-act="flag"]').classList.toggle('is-quiet', d.flag === 0);
+      dash.querySelector('[data-act="contact"]').classList.toggle('is-quiet', d.contact === 0);
+      bars.forEach((li, i) => {
+        const val = d.areas[i];
+        const fill = li.querySelector('i');
+        fill.style.setProperty('--w', '0');
+        requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.setProperty('--w', (val / 5).toFixed(3)); }));
+        fill.style.setProperty('--bar', colour(val));
+        li.querySelector('em').textContent = val.toFixed(1);
+      });
+      qs = quotesFor(cur);
+      dots.textContent = '';
+      qs.forEach((_, i) => {
+        const b = el('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', `Comment ${i + 1} of ${qs.length}`);
+        b.addEventListener('click', () => { stopTour(); setQuote(i); rotate(); });
+        dots.appendChild(b);
+      });
+      setQuote(0);
+      rotate();
+    };
+
+    // ---- submissions ----
+    const renderSubs = () => {
+      subTable.querySelectorAll('.is-row, .sv4-empty-row').forEach((r) => r.remove());
+      const show = subShow.value;
+      const rows = SUBS.filter((s) => (cur === 'all' || s[1] === cur) && (show === 'all' || (show === 'flag' ? s[5] : s[6])));
+      rows.forEach((s, i) => {
+        const tr = el('div', 'sv4-tr is-row');
+        tr.style.setProperty('--i', i);
+        const tags = el('span', 'tags');
+        if (s[5]) tags.appendChild(el('span', 'tag f', 'Flagged'));
+        if (s[6]) tags.appendChild(el('span', 'tag c', 'Contact'));
+        tr.append(el('span', '', s[0]), el('span', 'c', NAMES[s[1]]), el('span', '', s[2]), el('span', `s${s[3]}`, `${s[3]} / 5`), el('span', '', s[4]), tags);
+        subTable.appendChild(tr);
+      });
+      if (!rows.length) { const e = el('div', 'sv4-tr sv4-empty-row', 'No submissions match these filters.'); subTable.appendChild(e); }
+      subCount.textContent = `${rows.length} submission${rows.length === 1 ? '' : 's'}`;
+      // the reset button lights up whenever a filter narrows the list
+      subReset.classList.toggle('is-hot', cur !== 'all' || show !== 'all');
+    };
+    subShow.addEventListener('change', () => { stopTour(); renderSubs(); });
+    subReset.addEventListener('click', () => { stopTour(); subShow.value = 'all'; setCommunity('all'); });
+    exportBtn.addEventListener('click', () => {
+      stopTour();
+      exportBtn.textContent = 'submissions.csv downloaded (demo)';
+      exportBtn.classList.add('is-done');
+      setTimeout(() => { exportBtn.textContent = 'Export CSV (current filter)'; exportBtn.classList.remove('is-done'); }, 2200);
+    });
+
+    // ---- facilities ----
+    const facTable = dash.querySelector('[data-fac]');
+    const facRows = FAC.map((f) => {
+      const tr = el('div', 'sv4-tr');
+      const f2 = el('span', `sv4-field${f[2] ? '' : ' empty'}`, f[2] || 'Leave empty for one recipient');
+      tr.append(el('span', 'c', f[0]), el('span', 'sv4-field', f[1]), f2, el('span', `sv4-field${f[3] ? '' : ' empty'}`, f[3] ? `https://${f[3]}` : 'https://search.google.com/local/writereview?…'), el('span', 'sv4-save', 'Save'));
+      facTable.appendChild(tr);
+      return tr;
+    });
+    const playFacilities = () => {
+      // an admin adds a regional director as Rome's second recipient and saves
+      const row = facRows[7];
+      const f2 = row.children[2], save = row.children[4];
+      const addr = 'regional@example.com';
+      f2.textContent = 'Leave empty for one recipient'; f2.classList.add('empty'); f2.classList.remove('is-typing');
+      save.textContent = 'Save'; save.classList.remove('is-saved');
+      facRows.forEach((r, i) => { r.classList.remove('is-row', 'is-scan'); r.style.setProperty('--i', i); void r.offsetWidth; r.classList.add('is-row'); });
+      facRows.forEach((r, i) => { at(500 + i * 140, () => r.classList.add('is-scan')); at(500 + i * 140 + 700, () => r.classList.remove('is-scan')); });
+      let t = 1900;
+      at(t, () => { f2.classList.add('is-typing'); f2.classList.remove('empty'); f2.textContent = ''; });
+      [...addr].forEach((ch, i) => at(t + 200 + i * 55, () => { f2.textContent = addr.slice(0, i + 1); }));
+      t += 200 + addr.length * 55 + 500;
+      at(t, () => save.classList.add('is-press'));
+      at(t + 180, () => { save.classList.remove('is-press'); save.textContent = 'Saved ✓'; save.classList.add('is-saved'); f2.classList.remove('is-typing'); row.classList.remove('is-flash'); void row.offsetWidth; row.classList.add('is-flash'); });
+    };
+
+    // ---- users ----
+    const uTable = dash.querySelector('[data-users]');
+    const uName = dash.querySelector('[data-u-name]');
+    const uEmail = dash.querySelector('[data-u-email]');
+    const uRome = dash.querySelector('[data-u-rome]');
+    const uAdd = dash.querySelector('[data-u-add]');
+    const userRow = (u, isNew) => {
+      const tr = el('div', `sv4-tr${isNew ? ' is-new sv4-user-new' : ''}`);
+      tr.append(el('span', 'c', u[0]), el('span', '', u[1]), el('span', '', u[2]), el('span', 'sv4-status', 'Active'), el('span', 'sv4-ubtn', 'Deactivate'));
+      return tr;
+    };
+    USERS.forEach((u) => uTable.appendChild(userRow(u)));
+    const playUsers = () => {
+      uTable.querySelectorAll('.sv4-user-new').forEach((r) => r.remove());
+      [...uTable.querySelectorAll('.sv4-tr:not(.sv4-th)')].forEach((r, i) => { r.classList.remove('is-row'); r.style.setProperty('--i', i); void r.offsetWidth; r.classList.add('is-row'); });
+      uName.textContent = ''; uEmail.textContent = ''; uRome.classList.remove('is-on');
+      const NAME = 'Amanda Strickland', MAIL = 'amanda.s@example.com';
+      let t = 600;
+      [...NAME].forEach((ch, i) => at(t + i * 50, () => { uName.textContent = NAME.slice(0, i + 1); }));
+      t += NAME.length * 50 + 250;
+      [...MAIL].forEach((ch, i) => at(t + i * 40, () => { uEmail.textContent = MAIL.slice(0, i + 1); }));
+      t += MAIL.length * 40 + 350;
+      at(t, () => uRome.classList.add('is-on'));
+      t += 600;
+      at(t, () => uAdd.classList.add('is-press'));
+      at(t + 180, () => { uAdd.classList.remove('is-press'); uTable.appendChild(userRow([NAME, MAIL, 'Rome, GA'], true)); uName.textContent = ''; uEmail.textContent = ''; uRome.classList.remove('is-on'); });
+      t += 2200;
+      // deactivate: access ends on their very next click
+      at(t, () => { const r = uTable.querySelector('.sv4-user-new'); if (r) r.lastChild.classList.add('is-press'); });
+      at(t + 200, () => { const r = uTable.querySelector('.sv4-user-new'); if (!r) return; r.lastChild.classList.remove('is-press'); r.lastChild.textContent = 'Activate'; const s = r.querySelector('.sv4-status'); s.textContent = 'Inactive'; s.classList.add('off'); });
+    };
+
+    // ---- navigation ----
+    const setCommunity = (c) => {
+      cur = c;
+      pills.forEach((p) => { const on = p.dataset.c === c; p.classList.toggle('is-on', on); p.setAttribute('aria-selected', String(on)); });
+      moveThumb();
+      if (view === 'overview') renderOverview(); else if (view === 'submissions') renderSubs();
+    };
+    const setView = (v) => {
+      view = v;
+      dash.dataset.view = v;
+      clearTs();
+      tabs.forEach((t) => { const on = t.dataset.tab === v; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); });
+      panes.forEach((p) => p.classList.toggle('is-on', p.dataset.pane === v));
+      requestAnimationFrame(moveThumb);
+      if (v === 'overview') renderOverview();
+      else if (v === 'submissions') renderSubs();
+      else if (v === 'facilities' && !reduce) playFacilities();
+      else if (v === 'users' && !reduce) playUsers();
+      if (v !== 'overview') clearTimeout(qTimer);
+    };
+
+    // self-guided tour: Overview (stepping through communities) → Submissions → Facilities → Users, until someone clicks
+    let tourT = null;
+    const TOUR = [['overview', 9000], ['submissions', 7000], ['facilities', 7000], ['users', 9500]];
+    const stopTour = () => { touched = true; clearTimeout(tourT); clearTs(); dash.classList.remove('is-touring'); };
+    const tour = (i) => {
+      clearTimeout(tourT);
+      if (!inView || touched || reduce) { dash.classList.remove('is-touring'); return; }
+      const [v, ms] = TOUR[i];
+      dash.style.setProperty('--tour', `${ms}ms`);
+      dash.classList.remove('is-touring'); void dash.offsetWidth; dash.classList.add('is-touring');
+      if (v === 'overview') { setCommunity('all'); setView('overview'); at(3000, () => setCommunity('norcross')); at(6000, () => setCommunity('columbia')); }
+      else if (v === 'submissions') { subShow.value = 'flag'; setCommunity('all'); setView('submissions'); }
+      else setView(v);
+      tourT = setTimeout(() => tour((i + 1) % TOUR.length), ms);
+    };
+
+    // any click inside a page pauses the tour so people can read, without cutting the current animation short
+    dash.querySelector('.sv4-dash-body').addEventListener('pointerdown', () => { touched = true; clearTimeout(tourT); dash.classList.remove('is-touring'); });
+    tabs.forEach((t) => t.addEventListener('click', () => { stopTour(); setView(t.dataset.tab); }));
+    pills.forEach((p) => p.addEventListener('click', () => { stopTour(); setCommunity(p.dataset.c); }));
+    // action cards open the submissions list, already filtered
+    dash.querySelector('[data-act="flag"]').addEventListener('click', () => { stopTour(); subShow.value = 'flag'; setView('submissions'); });
+    dash.querySelector('[data-act="contact"]').addEventListener('click', () => { stopTour(); subShow.value = 'contact'; setView('submissions'); });
+
+    let first = true;
+    onView(dash, (on) => {
+      const was = inView;
+      inView = on;
+      if (on && first) { first = false; setView('overview'); requestAnimationFrame(moveThumb); }
+      if (on && !was) tour(0);
+      if (!on) { clearTimeout(tourT); clearTimeout(qTimer); dash.classList.remove('is-touring'); }
+    }, 0.3);
+  }
+
+  // passwordless sign-in: email typed, code arrives digit by digit, signed in to one community
+  const si = document.querySelector('[data-signin]');
+  if (si) {
+    const cards = [...si.querySelectorAll('.sv4-si-card')];
+    const email = si.querySelector('[data-si-email]');
+    const btn = si.querySelector('.sv4-si-btn');
+    const digits = [...si.querySelectorAll('[data-si-code] i')];
+    const ADDR = 'jordan.pierce@highlands.care';
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const on = (n) => cards.forEach((c, i) => c.classList.toggle('is-on', i === n));
+    const play = () => {
+      ts.forEach(clearTimeout); ts = [];
+      email.textContent = ''; digits.forEach((d) => d.classList.remove('is-in'));
+      on(0);
+      let t = 500;
+      [...ADDR].forEach((ch, i) => at(t + i * 55, () => { email.textContent = ADDR.slice(0, i + 1); }));
+      t += ADDR.length * 55 + 400;
+      at(t, () => btn.classList.add('is-press'));
+      at(t + 200, () => btn.classList.remove('is-press'));
+      t += 700;
+      at(t, () => on(1));
+      digits.forEach((d, i) => at(t + 500 + i * 180, () => d.classList.add('is-in')));
+      t += 500 + digits.length * 180 + 900;
+      at(t, () => on(2));
+      at(t + 3200, play);
+    };
+    if (reduce) { email.textContent = ADDR; digits.forEach((d) => d.classList.add('is-in')); cards.forEach((c) => c.classList.add('is-on')); }
+    else onView(si, (v) => { ts.forEach(clearTimeout); ts = []; if (v) play(); }, 0.35);
+  }
+
+  // nothing can be deleted: the cursor tries, the trash can refuses
+  const nd = document.querySelector('[data-nodelete]');
+  if (nd && !reduce) {
+    const cursor = nd.querySelector('.sv-cursor');
+    const tip = nd.querySelector('.sv4-nd-tip');
+    const trashes = [...nd.querySelectorAll('.sv4-trash')];
+    let ts = [];
+    const at = (ms, fn) => ts.push(setTimeout(fn, ms));
+    const aim = (el) => {
+      let x = el.offsetWidth * 0.5, y = el.offsetHeight * 0.55, n = el;
+      while (n && n !== nd) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      nd.style.setProperty('--cx', `${x}px`);
+      nd.style.setProperty('--cy', `${y}px`);
+      tip.style.top = `${y - 62}px`;
+    };
+    const play = () => {
+      ts.forEach(clearTimeout); ts = [];
+      nd.style.setProperty('--cx', `${nd.clientWidth * 0.45}px`);
+      nd.style.setProperty('--cy', `${nd.clientHeight * 1.05}px`);
+      nd.classList.add('is-cursor');
+      let t = 400;
+      [0, 2].forEach((row) => {
+        at(t, () => aim(trashes[row]));
+        at(t + 1100, () => { trashes[row].classList.remove('is-deny'); void trashes[row].offsetWidth; trashes[row].classList.add('is-deny'); nd.classList.add('is-tip'); });
+        at(t + 2900, () => { nd.classList.remove('is-tip'); trashes[row].classList.remove('is-deny'); });
+        t += 3300;
+      });
+      at(t, () => nd.classList.remove('is-cursor'));
+      at(t + 1600, play);
+    };
+    onView(nd, (v) => { ts.forEach(clearTimeout); ts = []; nd.classList.remove('is-cursor', 'is-tip'); if (v) play(); }, 0.4);
+  }
+})();
