@@ -1623,3 +1623,175 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     onView(shots, (on) => { inView = on; if (on) show(cur); schedule(); }, 0.35);
   }
 })();
+
+/* ===== Solution demo videos (YouTube) =====
+   Markup: .video-showcase-player[data-youtube-id] > .video-showcase-mount, .video-showcase-poster .video-play, .video-sound
+   YouTube's own controls are off; a minimal control bar (play, progress, time, sound, fullscreen) is added here.
+   Plays muted when half on screen, pauses when scrolled away; "Tap for sound" restarts it with the voiceover. */
+(() => {
+  const boxes = [...document.querySelectorAll('.video-showcase-player[data-youtube-id]')];
+  if (!boxes.length) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+    sound: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+    muted: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    exit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+
+  let apiPromise = null;
+  const loadApi = () => apiPromise || (apiPromise = new Promise((resolve) => {
+    if (window.YT && window.YT.Player) return resolve();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  }));
+
+  boxes.forEach((box) => {
+    const videoId = box.getAttribute('data-youtube-id');
+    let player = null, ready = false, inView = false, userPaused = false, pendingSound = false, raf = 0, idle = 0;
+
+    // Click shield: keeps YouTube's hover UI from appearing and makes the whole frame our click target
+    const shield = document.createElement('div');
+    shield.className = 'video-shield';
+    const bar = document.createElement('div');
+    bar.className = 'video-controls';
+    bar.innerHTML =
+      '<button type="button" class="vc-btn vc-play" aria-label="Play">' + ICON.play + '</button>' +
+      '<span class="vc-time"><span class="vc-cur">0:00</span> / <span class="vc-dur">0:00</span></span>' +
+      '<div class="vc-track" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="vc-fill"></span><span class="vc-knob"></span></div>' +
+      '<button type="button" class="vc-btn vc-mute" aria-label="Turn sound on">' + ICON.muted + '</button>' +
+      (canFull ? '<button type="button" class="vc-btn vc-full" aria-label="Full screen">' + ICON.full + '</button>' : '');
+    box.querySelector('.video-showcase-mount').after(shield, bar);
+    const q = (s) => bar.querySelector(s);
+    const playBtn = q('.vc-play'), muteBtn = q('.vc-mute'), fullBtn = q('.vc-full'), track = q('.vc-track');
+
+    const isPlaying = () => ready && player.getPlayerState() === YT.PlayerState.PLAYING;
+    const sync = () => {
+      if (!ready) return;
+      const d = player.getDuration() || 0, c = player.getCurrentTime() || 0, pct = d ? (c / d) * 100 : 0;
+      box.style.setProperty('--vc-pct', pct + '%');
+      track.setAttribute('aria-valuenow', Math.round(pct));
+      q('.vc-cur').textContent = fmt(c); q('.vc-dur').textContent = fmt(d);
+      const m = player.isMuted();
+      box.classList.toggle('is-muted', m);
+      muteBtn.innerHTML = m ? ICON.muted : ICON.sound;
+      muteBtn.setAttribute('aria-label', m ? 'Turn sound on' : 'Mute');
+    };
+    const loop = () => { sync(); raf = requestAnimationFrame(loop); };
+    const wake = () => { box.classList.add('is-active'); clearTimeout(idle); idle = setTimeout(() => { if (isPlaying()) box.classList.remove('is-active'); }, 2500); };
+
+    const withSound = () => {
+      if (!player) { pendingSound = true; return build(); }
+      if (!ready) { pendingSound = true; return; }
+      player.unMute(); player.setVolume(100); player.seekTo(0, true); player.playVideo();
+      sync();
+    };
+    const toggle = () => {
+      if (!ready) return withSound();
+      if (player.isMuted() && isPlaying()) return withSound(); // first click on the silent preview = start with sound
+      isPlaying() ? (userPaused = true, player.pauseVideo()) : player.playVideo();
+    };
+
+    const build = () => {
+      if (player) return;
+      box.classList.add('is-loading');
+      loadApi().then(() => {
+        player = new YT.Player(box.querySelector('.video-showcase-mount'), {
+          videoId,
+          host: 'https://www.youtube-nocookie.com',
+          playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
+          events: {
+            onReady: () => {
+              ready = true; sync();
+              if (pendingSound) { pendingSound = false; return withSound(); }
+              player.mute();
+              if (inView) player.playVideo();
+            },
+            onStateChange: (e) => {
+              const S = YT.PlayerState;
+              const playing = e.data === S.PLAYING;
+              playBtn.innerHTML = playing ? ICON.pause : ICON.play;
+              playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+              box.classList.toggle('is-paused', !playing && e.data !== S.BUFFERING);
+              cancelAnimationFrame(raf);
+              if (playing) {
+                box.classList.remove('is-loading');
+                box.classList.add('is-playing', 'is-started');
+                userPaused = false; loop(); wake();
+              } else {
+                sync(); box.classList.add('is-active');
+              }
+              if (e.data === S.ENDED) {
+                userPaused = true;
+                box.classList.remove('is-playing');
+                player.seekTo(0, true); player.pauseVideo();
+              }
+            }
+          }
+        });
+      });
+    };
+
+    // seeking
+    const seekTo = (clientX) => {
+      if (!ready) return;
+      const r = track.getBoundingClientRect();
+      const pct = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+      player.seekTo(pct * player.getDuration(), true); sync();
+    };
+    track.addEventListener('pointerdown', (e) => {
+      track.setPointerCapture(e.pointerId); seekTo(e.clientX);
+      const move = (ev) => seekTo(ev.clientX);
+      const up = () => { track.removeEventListener('pointermove', move); track.removeEventListener('pointerup', up); };
+      track.addEventListener('pointermove', move); track.addEventListener('pointerup', up);
+    });
+    track.addEventListener('keydown', (e) => {
+      if (!ready || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); player.seekTo(player.getCurrentTime() + (e.key === 'ArrowRight' ? 5 : -5), true); sync();
+    });
+
+    playBtn.addEventListener('click', toggle);
+    shield.addEventListener('click', toggle);
+    muteBtn.addEventListener('click', () => {
+      if (!ready) return withSound();
+      if (player.isMuted()) { player.unMute(); player.setVolume(100); } else player.mute();
+      setTimeout(sync, 60);
+    });
+    if (fullBtn) {
+      fullBtn.addEventListener('click', () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+      });
+      const onFs = () => {
+        const on = (document.fullscreenElement || document.webkitFullscreenElement) === box;
+        box.classList.toggle('is-fullscreen', on);
+        fullBtn.innerHTML = on ? ICON.exit : ICON.full;
+        fullBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+      };
+      document.addEventListener('fullscreenchange', onFs);
+      document.addEventListener('webkitfullscreenchange', onFs);
+    }
+    box.addEventListener('pointermove', wake);
+    box.addEventListener('focusin', wake);
+    box.querySelector('.video-sound')?.addEventListener('click', withSound);
+    box.querySelector('.video-play')?.addEventListener('click', withSound);
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => entries.forEach((e) => {
+        inView = e.intersectionRatio >= 0.5;
+        if (inView && !player && !reduce) build();
+        if (!ready) return;
+        if (inView && !userPaused) player.playVideo();
+        if (!inView && isPlaying() && !box.classList.contains('is-fullscreen')) player.pauseVideo();
+      }), { threshold: [0, 0.5] }).observe(box);
+    }
+  });
+})();
