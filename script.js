@@ -1624,12 +1624,12 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   }
 })();
 
-/* ===== Solution demo videos (YouTube) =====
-   Markup: .video-showcase-player[data-youtube-id] > .video-showcase-mount, .video-showcase-poster .video-play, .video-sound
-   YouTube's own controls are off; a minimal control bar (play, progress, time, sound, fullscreen) is added here.
-   Plays muted when half on screen, pauses when scrolled away; "Tap for sound" restarts it with the voiceover. */
+/* ===== Solution demo videos (self-hosted MP4) =====
+   Markup: .video-showcase-player[data-video] > video.video-showcase-video[data-src], .video-showcase-poster .video-play, .video-sound
+   Starts loading as it nears the screen, plays muted on a loop once half visible, pauses when scrolled away.
+   "Tap for sound" / the play button restart it from the beginning with the voiceover. Minimal control bar added here. */
 (() => {
-  const boxes = [...document.querySelectorAll('.video-showcase-player[data-youtube-id]')];
+  const boxes = [...document.querySelectorAll('.video-showcase-player[data-video]')];
   if (!boxes.length) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ICON = {
@@ -1641,110 +1641,82 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     exit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-
-  let apiPromise = null;
-  const loadApi = () => apiPromise || (apiPromise = new Promise((resolve) => {
-    if (window.YT && window.YT.Player) return resolve();
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(); };
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(tag);
-  }));
 
   boxes.forEach((box) => {
-    const videoId = box.getAttribute('data-youtube-id');
-    let player = null, ready = false, inView = false, userPaused = false, pendingSound = false, raf = 0, idle = 0;
+    const video = box.querySelector('video');
+    if (!video) return;
+    const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || video.webkitEnterFullscreen);
+    let inView = false, userPaused = false, idle = 0, raf = 0;
 
-    // Click shield: keeps YouTube's hover UI from appearing and makes the whole frame our click target
     const shield = document.createElement('div');
     shield.className = 'video-shield';
     const bar = document.createElement('div');
     bar.className = 'video-controls';
+    // Corner pills + a hairline progress bar on the bottom edge, so the captions burned into the videos stay visible
     bar.innerHTML =
-      '<button type="button" class="vc-btn vc-play" aria-label="Play">' + ICON.play + '</button>' +
-      '<span class="vc-time"><span class="vc-cur">0:00</span> / <span class="vc-dur">0:00</span></span>' +
-      '<div class="vc-track" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="vc-fill"></span><span class="vc-knob"></span></div>' +
-      '<button type="button" class="vc-btn vc-mute" aria-label="Turn sound on">' + ICON.muted + '</button>' +
-      (canFull ? '<button type="button" class="vc-btn vc-full" aria-label="Full screen">' + ICON.full + '</button>' : '');
-    box.querySelector('.video-showcase-mount').after(shield, bar);
+      '<div class="vc-group vc-left">' +
+        '<button type="button" class="vc-btn vc-play" aria-label="Play">' + ICON.play + '</button>' +
+        '<span class="vc-time"><span class="vc-cur">0:00</span> / <span class="vc-dur">0:00</span></span>' +
+      '</div>' +
+      '<div class="vc-group vc-right">' +
+        '<button type="button" class="vc-btn vc-mute" aria-label="Turn sound on">' + ICON.muted + '</button>' +
+        (canFull ? '<button type="button" class="vc-btn vc-full" aria-label="Full screen">' + ICON.full + '</button>' : '') +
+      '</div>' +
+      '<div class="vc-track" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="vc-fill"></span><span class="vc-knob"></span></div>';
+    video.after(shield, bar);
     const q = (s) => bar.querySelector(s);
     const playBtn = q('.vc-play'), muteBtn = q('.vc-mute'), fullBtn = q('.vc-full'), track = q('.vc-track');
 
-    const isPlaying = () => ready && player.getPlayerState() === YT.PlayerState.PLAYING;
+    const load = () => { if (!video.src) { video.src = video.getAttribute('data-src'); video.preload = 'auto'; } };
+    const tryPlay = () => { load(); const p = video.play(); if (p) p.catch(() => box.classList.remove('is-loading')); };
+
     const sync = () => {
-      if (!ready) return;
-      const d = player.getDuration() || 0, c = player.getCurrentTime() || 0, pct = d ? (c / d) * 100 : 0;
+      const d = video.duration || 0, c = video.currentTime || 0, pct = d ? (c / d) * 100 : 0;
       box.style.setProperty('--vc-pct', pct + '%');
+      box.style.setProperty('--vc-p', (pct / 100).toFixed(4));
       track.setAttribute('aria-valuenow', Math.round(pct));
       q('.vc-cur').textContent = fmt(c); q('.vc-dur').textContent = fmt(d);
-      const m = player.isMuted();
-      box.classList.toggle('is-muted', m);
-      muteBtn.innerHTML = m ? ICON.muted : ICON.sound;
-      muteBtn.setAttribute('aria-label', m ? 'Turn sound on' : 'Mute');
     };
-    const loop = () => { sync(); raf = requestAnimationFrame(loop); };
-    const wake = () => { box.classList.add('is-active'); clearTimeout(idle); idle = setTimeout(() => { if (isPlaying()) box.classList.remove('is-active'); }, 2500); };
+    const syncSound = () => {
+      box.classList.toggle('is-muted', video.muted);
+      muteBtn.innerHTML = video.muted ? ICON.muted : ICON.sound;
+      muteBtn.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Mute');
+    };
+    const loop = () => { if (box.classList.contains('is-active') || box.classList.contains('is-paused')) sync(); raf = requestAnimationFrame(loop); };
+    const wake = () => { box.classList.add('is-active'); clearTimeout(idle); idle = setTimeout(() => { if (!video.paused) box.classList.remove('is-active'); }, 2500); };
 
     const withSound = () => {
-      if (!player) { pendingSound = true; return build(); }
-      if (!ready) { pendingSound = true; return; }
-      player.unMute(); player.setVolume(100); player.seekTo(0, true); player.playVideo();
-      sync();
+      video.muted = false; video.loop = false; video.volume = 1;
+      if (video.readyState) video.currentTime = 0;
+      userPaused = false; tryPlay(); syncSound(); wake();
     };
     const toggle = () => {
-      if (!ready) return withSound();
-      if (player.isMuted() && isPlaying()) return withSound(); // first click on the silent preview = start with sound
-      isPlaying() ? (userPaused = true, player.pauseVideo()) : player.playVideo();
+      if (!video.src || (video.muted && !video.paused)) return withSound(); // first click on the silent preview = start with sound
+      if (video.paused) { userPaused = false; tryPlay(); } else { userPaused = true; video.pause(); }
     };
 
-    const build = () => {
-      if (player) return;
-      box.classList.add('is-loading');
-      loadApi().then(() => {
-        player = new YT.Player(box.querySelector('.video-showcase-mount'), {
-          videoId,
-          host: 'https://www.youtube-nocookie.com',
-          playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
-          events: {
-            onReady: () => {
-              ready = true; sync();
-              if (pendingSound) { pendingSound = false; return withSound(); }
-              player.mute();
-              if (inView) player.playVideo();
-            },
-            onStateChange: (e) => {
-              const S = YT.PlayerState;
-              const playing = e.data === S.PLAYING;
-              playBtn.innerHTML = playing ? ICON.pause : ICON.play;
-              playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-              box.classList.toggle('is-paused', !playing && e.data !== S.BUFFERING);
-              cancelAnimationFrame(raf);
-              if (playing) {
-                box.classList.remove('is-loading');
-                box.classList.add('is-playing', 'is-started');
-                userPaused = false; loop(); wake();
-              } else {
-                sync(); box.classList.add('is-active');
-              }
-              if (e.data === S.ENDED) {
-                userPaused = true;
-                box.classList.remove('is-playing');
-                player.seekTo(0, true); player.pauseVideo();
-              }
-            }
-          }
-        });
-      });
-    };
+    const reveal = () => { box.classList.remove('is-loading'); box.classList.add('is-playing', 'is-started'); };
+    video.addEventListener('playing', () => {
+      box.classList.remove('is-paused');
+      if (!box.classList.contains('is-playing') && 'requestVideoFrameCallback' in video) video.requestVideoFrameCallback(reveal);
+      else reveal();
+      playBtn.innerHTML = ICON.pause; playBtn.setAttribute('aria-label', 'Pause');
+      cancelAnimationFrame(raf); loop(); wake();
+    });
+    video.addEventListener('waiting', () => box.classList.add('is-loading'));
+    video.addEventListener('pause', () => {
+      box.classList.add('is-paused', 'is-active');
+      playBtn.innerHTML = ICON.play; playBtn.setAttribute('aria-label', 'Play');
+      cancelAnimationFrame(raf); sync();
+    });
+    video.addEventListener('ended', () => { userPaused = true; box.classList.remove('is-playing'); });
+    video.addEventListener('loadedmetadata', sync);
+    video.addEventListener('volumechange', syncSound);
 
-    // seeking
     const seekTo = (clientX) => {
-      if (!ready) return;
+      if (!video.duration) return;
       const r = track.getBoundingClientRect();
-      const pct = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-      player.seekTo(pct * player.getDuration(), true); sync();
+      video.currentTime = Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * video.duration; sync();
     };
     track.addEventListener('pointerdown', (e) => {
       track.setPointerCapture(e.pointerId); seekTo(e.clientX);
@@ -1753,22 +1725,21 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
       track.addEventListener('pointermove', move); track.addEventListener('pointerup', up);
     });
     track.addEventListener('keydown', (e) => {
-      if (!ready || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-      e.preventDefault(); player.seekTo(player.getCurrentTime() + (e.key === 'ArrowRight' ? 5 : -5), true); sync();
+      if (!video.duration || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); video.currentTime += e.key === 'ArrowRight' ? 5 : -5; sync();
     });
 
     playBtn.addEventListener('click', toggle);
     shield.addEventListener('click', toggle);
     muteBtn.addEventListener('click', () => {
-      if (!ready) return withSound();
-      if (player.isMuted()) { player.unMute(); player.setVolume(100); } else player.mute();
-      setTimeout(sync, 60);
+      if (video.muted) { video.muted = false; video.loop = false; video.volume = 1; } else video.muted = true;
     });
     if (fullBtn) {
       fullBtn.addEventListener('click', () => {
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-        if (fsEl) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+        if (fsEl) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        if (box.requestFullscreen || box.webkitRequestFullscreen) (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+        else video.webkitEnterFullscreen(); // iPhone
       });
       const onFs = () => {
         const on = (document.fullscreenElement || document.webkitFullscreenElement) === box;
@@ -1784,14 +1755,202 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
     box.querySelector('.video-sound')?.addEventListener('click', withSound);
     box.querySelector('.video-play')?.addEventListener('click', withSound);
 
+    // silent preview loops until someone turns the sound on
+    video.muted = true; video.loop = true;
+
     if ('IntersectionObserver' in window) {
       new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting && !reduce) load(); // start buffering a little before it is in view
+      }), { rootMargin: '400px 0px' }).observe(box);
+      new IntersectionObserver((entries) => entries.forEach((e) => {
         inView = e.intersectionRatio >= 0.5;
-        if (inView && !player && !reduce) build();
-        if (!ready) return;
-        if (inView && !userPaused) player.playVideo();
-        if (!inView && isPlaying() && !box.classList.contains('is-fullscreen')) player.pauseVideo();
+        if (inView && !userPaused && !reduce) { if (video.paused) { box.classList.add('is-loading'); tryPlay(); } }
+        if (!inView && !video.paused && !box.classList.contains('is-fullscreen')) { video.pause(); box.classList.remove('is-active'); }
       }), { threshold: [0, 0.5] }).observe(box);
     }
   });
+})();
+
+/* ===== SeniorChat widget: shrink its frame to the launcher while closed =====
+   The widget's iframe is 320×560 and transparent, so while the chat is closed it
+   silently blocks clicks on anything in the bottom-right corner of the page.
+   The widget posts {type: 'vsa-resize', open} when it opens/closes; size the frame to match. */
+// script.js is included before the widget's <iframe>, so wait for the whole document.
+const fitChatWidget = () => {
+  const frame = document.getElementById('seniorchat-widget');
+  if (!frame) return;
+  const CLOSED_HEIGHT = '110px'; // launcher card (≈66px) + its margin and shadow
+  const setOpen = (open) => { frame.style.height = open ? '' : CLOSED_HEIGHT; };
+  setOpen(false);
+  window.addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data || e.data.type !== 'vsa-resize') return;
+    setOpen(!!e.data.open);
+  });
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fitChatWidget);
+else fitChatWidget();
+
+/* ===== Demo request form: validation =====
+   Checks every field on blur and on submit, shows a red message under any field that is wrong,
+   and clears it as soon as the value becomes valid. */
+(() => {
+  const form = document.getElementById('demo-form');
+  if (!form) return;
+
+  const EMAIL_TYPOS = {
+    'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com',
+    'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmaill.com': 'gmail.com',
+    'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+    'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+    'outlok.com': 'outlook.com', 'outloo.com': 'outlook.com', 'outlook.con': 'outlook.com',
+    'iclod.com': 'icloud.com', 'icloud.con': 'icloud.com'
+  };
+  const BAD_TLDS = ['con', 'cmo', 'cpm', 'comm', 'om', 'c'];
+
+  const checkEmail = (raw) => {
+    const v = raw.trim();
+    if (!v) return 'Please enter your email address.';
+    const m = /^([A-Za-z0-9._%+'-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.([A-Za-z]{2,}))$/.exec(v);
+    if (!m || /\.\./.test(v) || /^\.|\.@|@-|-\./.test(v) || m[2].split('.').some((l) => !l || l.startsWith('-') || l.endsWith('-'))) {
+      return 'Please enter a valid email address.';
+    }
+    const domain = m[2].toLowerCase();
+    if (EMAIL_TYPOS[domain]) return `Please enter a valid email address. Did you mean ${m[1]}@${EMAIL_TYPOS[domain]}?`;
+    if (BAD_TLDS.includes(m[3].toLowerCase())) return 'Please enter a valid email address.';
+    return '';
+  };
+
+  // US/Canada numbers are checked against real numbering rules; international numbers need a leading +
+  const usDigits = (d) => (d.length === 11 && d[0] === '1' ? d.slice(1) : d);
+  const validNanp = (d) => {
+    if (d.length !== 10) return false;
+    const area = d.slice(0, 3), exch = d.slice(3, 6), line = d.slice(6);
+    if (!/^[2-9]\d\d$/.test(area) || !/^[2-9]\d\d$/.test(exch)) return false;
+    if (/^[2-9]11$/.test(area) || /^[2-9]11$/.test(exch)) return false;          // 211–911 service codes
+    if (exch === '555' && /^01\d\d$/.test(line)) return false;                       // fictional 555-01xx
+    if (/^(\d)\1+$/.test(d)) return false;                                          // 2222222222
+    if ('01234567890123456789'.includes(d) || '98765432109876543210'.includes(d)) return false; // 2345678901
+    return true;
+  };
+  const checkPhone = (raw) => {
+    const v = raw.trim();
+    if (!v) return 'Please enter your phone number.';
+    if (/[^\d\s().+-]/.test(v) || (v.match(/\+/g) || []).length > 1 || (v.includes('+') && !v.startsWith('+'))) {
+      return 'Please enter a valid phone number.';
+    }
+    const d = v.replace(/\D/g, '');
+    if (v.startsWith('+')) {
+      if (d.startsWith('1')) return validNanp(d.slice(1)) ? '' : 'Please enter a valid phone number.';
+      return d.length >= 8 && d.length <= 15 && !/^(\d)\1+$/.test(d) ? '' : 'Please enter a valid phone number.';
+    }
+    return validNanp(usDigits(d)) ? '' : 'Please enter a valid phone number.';
+  };
+  const formatPhone = (raw) => {
+    const v = raw.trim();
+    if (v.startsWith('+') && !v.startsWith('+1')) return v;
+    const d = usDigits(v.replace(/\D/g, ''));
+    return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v;
+  };
+
+  const RULES = {
+    name: (v) => (v.trim().replace(/[^\p{L}]/gu, '').length >= 2 ? '' : 'Please enter your name.'),
+    community: (v) => (v.trim().length >= 2 ? '' : 'Please enter your community name.'),
+    email: checkEmail,
+    phone: checkPhone
+  };
+
+  const fields = Object.keys(RULES).map((name) => form.elements[name]).filter(Boolean);
+  fields.forEach((input) => {
+    const msg = document.createElement('span');
+    msg.className = 'field-error';
+    msg.id = 'err-' + input.name;
+    msg.setAttribute('aria-live', 'polite');
+    input.after(msg);
+    input.setAttribute('aria-describedby', msg.id);
+  });
+
+  const validate = (input) => {
+    const error = RULES[input.name](input.value);
+    const label = input.closest('label');
+    label.classList.toggle('has-error', !!error);
+    input.setAttribute('aria-invalid', error ? 'true' : 'false');
+    label.querySelector('.field-error').textContent = error;
+    return !error;
+  };
+
+  fields.forEach((input) => {
+    input.addEventListener('blur', () => {
+      if (input.name === 'phone' && !checkPhone(input.value)) input.value = formatPhone(input.value);
+      if (input.value.trim() || input.dataset.touched) validate(input);
+      input.dataset.touched = '1';
+    });
+    input.addEventListener('input', () => { if (input.closest('label').classList.contains('has-error')) validate(input); });
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bad = fields.filter((input) => !validate(input));
+    if (bad.length) {
+      bad[0].focus();
+      form.classList.remove('is-shake'); void form.offsetWidth; form.classList.add('is-shake');
+      return;
+    }
+    send();
+  });
+
+  // ---- sending ----
+  const started = Date.now();
+  const status = form.querySelector('.form-status');
+  const button = form.querySelector('button[type="submit"]');
+  const buttonText = button.querySelector('.cta-text');
+  const FALLBACK = 'Sorry, we couldn\u2019t send your request. Please email admin@highlands.care or call +1 (678) 313-3034.';
+
+  const showStatus = (text, kind) => { status.textContent = text; status.className = 'form-status' + (kind ? ' is-' + kind : ''); };
+
+  const send = async () => {
+    const data = new FormData(form);
+    data.set('started', String(started));
+    data.set('page', location.href);
+    form.classList.add('is-sending');
+    button.disabled = true;
+    buttonText.textContent = 'Sending\u2026';
+    showStatus('', '');
+    try {
+      const res = await fetch(form.getAttribute('data-endpoint') || 'api/demo-request.php', { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        const first = String(data.get('name') || '').trim().split(/\s+/)[0];
+        form.classList.add('is-sent');
+        form.innerHTML =
+          '<div class="form-success" tabindex="-1">' +
+            '<span class="form-success-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+            '<h3>Thank you' + (first ? ', ' + first.replace(/[<>&"]/g, '') : '') + '!</h3>' +
+            '<p>Your demo request is in. Our team will get back to you shortly to find a time that works.</p>' +
+          '</div>';
+        form.querySelector('.form-success').focus();
+        return;
+      }
+      if (json.errors) {
+        // the server found something the browser did not: show it on the field
+        Object.entries(json.errors).forEach(([name, msg]) => {
+          const input = form.elements[name];
+          if (!input) return;
+          const label = input.closest('label');
+          label.classList.add('has-error');
+          input.setAttribute('aria-invalid', 'true');
+          label.querySelector('.field-error').textContent = msg;
+        });
+        const firstBad = form.querySelector('.has-error input, .has-error textarea');
+        if (firstBad) firstBad.focus();
+        showStatus(json.message || 'Please fix the highlighted fields.', 'error');
+      } else {
+        showStatus(FALLBACK, 'error');
+      }
+    } catch {
+      showStatus(FALLBACK, 'error');
+    }
+    form.classList.remove('is-sending');
+    button.disabled = false;
+    buttonText.textContent = 'Request a Demo';
+  };
 })();

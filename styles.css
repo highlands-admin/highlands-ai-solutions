@@ -5924,17 +5924,23 @@ body.lb-lock { overflow: hidden; }
 .video-showcase.reveal.is-visible { transform: none; transition: opacity 0.9s var(--ease), transform 1.1s var(--ease); }
 .video-showcase-player {
   position: relative; z-index: 1; aspect-ratio: 16 / 9;
-  border-radius: 24px; overflow: hidden; background: #0d1826;
+  border-radius: 24px; overflow: hidden; background: #eaf5f4;
+  isolation: isolate; transform: translateZ(0); /* keeps rounded corners clipped cleanly while video plays */
   box-shadow: 0 40px 100px rgba(29, 49, 72, 0.20), 0 10px 30px rgba(29, 49, 72, 0.10), 0 0 0 1px rgba(29, 49, 72, 0.06);
 }
-.video-showcase-mount, .video-showcase-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-showcase-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #eaf5f4; display: block; }
+.video-showcase-player::after { /* hairline inner edge for a clean frame */
+  content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(29, 49, 72, 0.08); pointer-events: none;
+}
+.video-showcase-player.is-fullscreen .video-showcase-video { object-fit: contain; background: #000; }
 .video-showcase-poster {
   position: absolute; inset: 0; z-index: 2;
   display: grid; place-items: center;
   background: center / cover no-repeat #eaf5f4;
-  transition: opacity 0.7s ease, visibility 0.7s;
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.9s;
 }
-.video-showcase-poster::before { content: ""; position: absolute; inset: 0; background: rgba(13, 24, 38, 0.28); }
+.video-showcase-poster::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(13, 24, 38, 0.30), rgba(13, 24, 38, 0.06) 55%); }
 .video-showcase-player.is-playing .video-showcase-poster { opacity: 0; visibility: hidden; }
 .video-play {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
@@ -5959,64 +5965,73 @@ body.lb-lock { overflow: hidden; }
 .video-showcase-player.is-loading .video-play-ring::before { /* spinner while YouTube loads */
   content: ""; position: absolute; inset: -6px; border-radius: 50%;
   border: 3px solid transparent; border-top-color: #fff;
-  animation: videoSpin 0.9s linear infinite;
+  animation: videoSpin 0.9s linear infinite, videoFadeIn 0.3s 0.5s both;
 }
+@keyframes videoFadeIn { from { opacity: 0; } }
 @keyframes videoSpin { to { transform: rotate(360deg); } }
-/* Silent-preview prompt: centred above the control bar */
+/* Silent-preview prompt: top centre, clear of the captions burned into the videos */
 .video-sound {
-  position: absolute; left: 50%; bottom: 4.75rem; z-index: 4;
+  position: absolute; left: 50%; top: 1rem; z-index: 4;
   display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.65rem 1.1rem 0.65rem 0.85rem; border: 0; border-radius: 999px;
+  padding: 0.6rem 1.05rem 0.6rem 0.8rem; border: 0; border-radius: 999px;
   background: rgba(255, 255, 255, 0.96); color: var(--ink);
-  font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
-  box-shadow: 0 10px 30px rgba(13, 24, 38, 0.28);
-  opacity: 0; visibility: hidden; transform: translate(-50%, 8px);
+  font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  box-shadow: 0 8px 24px rgba(13, 24, 38, 0.18), 0 0 0 1px rgba(29, 49, 72, 0.06);
+  opacity: 0; visibility: hidden; transform: translate(-50%, -6px);
   transition: opacity 0.4s ease, transform 0.4s var(--ease), visibility 0.4s, background 0.2s ease;
 }
 .video-sound svg { width: 18px; height: 18px; color: var(--brand-deep); }
 .video-sound:hover { background: #fff; }
 .video-showcase-player.is-playing.is-muted .video-sound { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
-/* Click shield over the iframe (hides YouTube's hover UI) */
+/* Click shield over the video: the whole frame toggles play */
 .video-shield { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
 
-/* Minimal control bar */
+/* Controls: two small corner pills + hairline progress on the bottom edge */
 .video-controls {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
-  display: flex; align-items: center; gap: 0.85rem;
-  padding: 2.5rem 1.1rem 0.9rem;
-  background: linear-gradient(180deg, transparent, rgba(13, 24, 38, 0.72));
-  color: #fff;
-  opacity: 0; visibility: hidden; transform: translateY(6px);
-  transition: opacity 0.35s ease, transform 0.35s var(--ease), visibility 0.35s;
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; color: #fff;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0.35s;
 }
 .video-showcase-player.is-started.is-active .video-controls,
-.video-showcase-player.is-started.is-paused .video-controls { opacity: 1; visibility: visible; transform: none; }
+.video-showcase-player.is-started.is-paused .video-controls { opacity: 1; visibility: visible; }
+.vc-group {
+  position: absolute; bottom: 1.1rem; pointer-events: auto;
+  display: flex; align-items: center; gap: 0.35rem; padding: 0.3rem;
+  border-radius: 999px;
+  background: rgba(13, 24, 38, 0.58);
+  backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 6px 20px rgba(13, 24, 38, 0.18);
+  transform: translateY(4px); transition: transform 0.35s var(--ease);
+}
+.video-showcase-player.is-active .vc-group, .video-showcase-player.is-paused .vc-group { transform: none; }
+.vc-left { left: 1.1rem; padding-right: 0.9rem; }
+.vc-right { right: 1.1rem; }
 .vc-btn {
   flex: none; display: grid; place-items: center;
-  width: 38px; height: 38px; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer;
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: transparent; color: #fff; cursor: pointer;
   transition: background 0.2s ease, transform 0.2s ease;
 }
-.vc-btn:hover { background: rgba(255, 255, 255, 0.26); }
-.vc-btn:active { transform: scale(0.94); }
-.vc-btn svg { width: 18px; height: 18px; }
+.vc-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.vc-btn:active { transform: scale(0.92); }
+.vc-btn svg { width: 17px; height: 17px; }
 .vc-play { background: var(--brand); }
 .vc-play:hover { background: var(--brand-deep); }
-.vc-time { flex: none; font-size: 0.82rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.85); }
-.vc-track { position: relative; flex: 1; height: 18px; cursor: pointer; touch-action: none; }
-.vc-track::before, .vc-fill { content: ""; position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 4px; }
-.vc-track::before { right: 0; background: rgba(255, 255, 255, 0.28); }
-.vc-fill { width: var(--vc-pct, 0%); background: var(--brand); }
+.vc-time { font-size: 0.8rem; font-weight: 500; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.9); letter-spacing: 0.01em; }
+.vc-track { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; cursor: pointer; touch-action: none; pointer-events: auto; }
+.vc-track::before, .vc-fill { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; transition: height 0.2s ease; }
+.vc-track::before { right: 0; background: rgba(255, 255, 255, 0.45); }
+.vc-fill { right: 0; background: var(--brand); transform: scaleX(var(--vc-p, 0)); transform-origin: left center; }
+.vc-track:hover::before, .vc-track:hover .vc-fill, .vc-track:focus-visible::before, .vc-track:focus-visible .vc-fill { height: 6px; }
 .vc-knob {
-  position: absolute; top: 50%; left: var(--vc-pct, 0%);
-  width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  position: absolute; bottom: -4px; left: var(--vc-pct, 0%);
+  width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
   transform: scale(0); transition: transform 0.2s ease;
 }
 .vc-track:hover .vc-knob, .vc-track:focus-visible .vc-knob { transform: scale(1); }
 .vc-btn:focus-visible, .vc-track:focus-visible { outline: 2px solid #5EEAD4; outline-offset: 2px; }
-.video-showcase-player.is-active:not(.is-paused) .video-shield, .video-showcase-player.is-paused .video-shield { cursor: pointer; }
 .video-showcase-player.is-started:not(.is-active):not(.is-paused) { cursor: none; }
 .video-showcase-player.is-fullscreen { border-radius: 0; aspect-ratio: auto; width: 100%; height: 100%; }
 
@@ -6025,12 +6040,64 @@ body.lb-lock { overflow: hidden; }
   .video-showcase-player { border-radius: 16px; }
   .video-play-ring { width: 68px; height: 68px; }
   .video-play-ring svg { width: 26px; height: 26px; }
-  .video-sound { bottom: 4.25rem; font-size: 0.82rem; }
-  .video-controls { gap: 0.55rem; padding: 2rem 0.7rem 0.6rem; }
-  .vc-btn { width: 34px; height: 34px; }
+  .video-sound { top: 0.6rem; font-size: 0.8rem; padding: 0.5rem 0.9rem 0.5rem 0.7rem; }
+  .vc-group { bottom: 0.7rem; padding: 0.2rem; }
+  .vc-left { left: 0.7rem; padding-right: 0.2rem; }
+  .vc-right { right: 0.7rem; }
+  .vc-btn { width: 30px; height: 30px; }
   .vc-time { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .video-play-ring::after { animation: none; }
   .video-showcase.reveal { transform: none; }
 }
+
+/* ===== Demo request form: validation messages ===== */
+.contact-form .field-error {
+  display: flex; align-items: flex-start; gap: 0.35rem;
+  min-height: 0; margin-top: -0.05rem;
+  font-size: 0.8rem; font-weight: 500; line-height: 1.35; color: #C62828;
+}
+.contact-form .field-error:empty { display: none; }
+.contact-form .field-error::before {
+  content: "!"; flex: none; display: grid; place-items: center;
+  width: 15px; height: 15px; margin-top: 1px; border-radius: 50%;
+  background: #C62828; color: #fff; font-size: 0.66rem; font-weight: 800;
+}
+.contact-form label.has-error input,
+.contact-form label.has-error textarea {
+  border-color: #D32F2F; background: #FFF6F6;
+}
+.contact-form label.has-error input:focus,
+.contact-form label.has-error textarea:focus {
+  border-color: #D32F2F; background: #fff; box-shadow: 0 0 0 4px rgba(211, 47, 47, 0.14);
+}
+.contact-form.is-shake { animation: formShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes formShake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .contact-form.is-shake { animation: none; } }
+
+/* ===== Demo request form: hints, sending + result states ===== */
+.contact-form .label-hint { font-weight: 400; color: var(--muted); }
+.contact-form input::placeholder, .contact-form textarea::placeholder { color: #9AA3AF; opacity: 1; }
+.contact-form .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.contact-form { position: relative; }
+.contact-form .form-status { margin: 0; font-size: 0.88rem; line-height: 1.45; }
+.contact-form .form-status:empty { display: none; }
+.contact-form .form-status.is-error {
+  padding: 0.7rem 0.9rem; border-radius: var(--radius-sm);
+  background: #FFF6F6; border: 1px solid rgba(211, 47, 47, 0.3); color: #B71C1C;
+}
+.contact-form.is-sending button[type="submit"] { opacity: 0.75; cursor: progress; }
+.contact-form.is-sending button[type="submit"] .cta-arrow { animation: ctaPulse 1s ease-in-out infinite; }
+@keyframes ctaPulse { 50% { transform: translateX(4px); } }
+.form-success { display: grid; justify-items: start; gap: 0.6rem; padding: 1.5rem 0.5rem; outline: none; }
+.form-success-icon {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--brand-soft); color: var(--brand-deep);
+  animation: successPop 0.5s var(--ease) both;
+}
+.form-success-icon svg { width: 26px; height: 26px; }
+.form-success h3 { margin: 0.4rem 0 0; font-size: 1.5rem; color: var(--ink); }
+.form-success p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.55; max-width: 420px; }
+@keyframes successPop { from { transform: scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .form-success-icon, .contact-form.is-sending button[type="submit"] .cta-arrow { animation: none; } }
