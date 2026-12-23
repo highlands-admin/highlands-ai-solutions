@@ -1995,15 +1995,15 @@ else fitChatWidget();
     onView(el, (on) => { if (!on || done) return; done = true; tween(from, to, 1400, (v) => { el.textContent = String(Math.round(v)); }); }, 0.6);
   });
 
-  // the loop: a dot travels round the ring, lighting Collect → Route → Act → Grow
+  // the loop: a dot travels round the ring, lighting Listen → Notify → Follow up → Celebrate
   const orbit = document.querySelector('[data-orbit]');
   if (orbit) {
     const nodes = [...orbit.querySelectorAll('.sv4-node')];
     const items = [...document.querySelectorAll('[data-loop-list] li')];
     const word = orbit.querySelector('[data-orbit-word]');
-    const names = ['Collect', 'Route', 'Act', 'Grow'];
+    const names = ['Listen', 'Notify', 'Follow up', 'Celebrate'];
     let k = 0, timer = null, inView = false;
-    const lines = ['Every response, every time', 'Straight to the right director', 'Nothing slips through', 'Happy families, five-star reviews'];
+    const lines = ['Every voice, every time', 'Straight to the right director', 'No concern left waiting', 'Happy families, five-star reviews'];
     const stepEl = orbit.querySelector('[data-orbit-step]');
     const lineEl = orbit.querySelector('[data-orbit-line]');
     const dots = [...orbit.querySelectorAll('[data-orbit-dots] b')];

@@ -6923,3 +6923,7 @@ body.lb-lock { overflow: hidden; }
 @media (max-width: 520px) { .sv-page .sv4-orbit-core small { font-size: 0.72rem; } .sv-page .sv4-orbit-core em { font-size: 0.56rem; } }
 .sv-page .sv4-orbit-core { box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 7px rgba(14,185,166,0.07), 0 30px 56px -30px rgba(29,49,72,0.35); }
 .sv-page .sv4-orbit-core small { max-width: 19ch; }
+/* longer step names (Follow up, Celebrate) still fit the ring centre and node labels */
+.sv-page .sv4-orbit-core span { font-size: clamp(1.45rem, 2.6vw, 1.95rem); white-space: nowrap; }
+.sv-page .sv4-node { width: 112px; margin: -46px 0 0 -56px; }
+.sv-page .sv4-node em { white-space: nowrap; }
