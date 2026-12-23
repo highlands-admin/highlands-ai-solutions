@@ -2003,24 +2003,46 @@ else fitChatWidget();
     const word = orbit.querySelector('[data-orbit-word]');
     const names = ['Collect', 'Route', 'Act', 'Grow'];
     let k = 0, timer = null, inView = false;
+    const lines = ['Every response, every time', 'Straight to the right director', 'Nothing slips through', 'Happy families, five-star reviews'];
+    const stepEl = orbit.querySelector('[data-orbit-step]');
+    const lineEl = orbit.querySelector('[data-orbit-line]');
+    const dots = [...orbit.querySelectorAll('[data-orbit-dots] b')];
     const light = (n) => {
       nodes.forEach((x, i) => x.classList.toggle('is-on', i === n));
       items.forEach((x, i) => x.classList.toggle('is-on', i === n));
-      if (word.textContent !== names[n]) { word.textContent = names[n]; swap(word); }
+      dots.forEach((x, i) => x.classList.toggle('is-on', i === n));
+      if (word.textContent !== names[n]) {
+        word.textContent = names[n]; swap(word);
+        if (stepEl) stepEl.textContent = `Step ${n + 1} of 4`;
+        if (lineEl) { lineEl.textContent = lines[n]; swap(lineEl); }
+      }
     };
-    const setAngle = (deg) => { orbit.style.setProperty('--a', `${deg}deg`); orbit.style.setProperty('--trail', (deg / 360 * 100).toFixed(2)); };
-    const go = (n) => {
-      const fromDeg = k === 3 && n === 0 ? -90 : k * 90;
-      const toDeg = n * 90;
-      if (k === 3 && n === 0) setAngle(0);
-      tween(fromDeg < 0 ? 0 : fromDeg, toDeg, 900, setAngle);
-      k = n;
-      setTimeout(() => light(n), reduce ? 0 : 650);
+    // the dot never stops: it glides round at a steady speed with a short glowing tail,
+    // and each step lights up as the dot reaches it
+    const LAP = 14000; // ms for a full circle, 3.5s per step
+    const TAIL = 14;   // tail length, as a share of the ring (pathLength is 100)
+    let deg = 0, last = 0, raf = 0;
+    const setAngle = (d) => {
+      orbit.style.setProperty('--a', `${d}deg`);
+      const p = d / 360 * 100;
+      orbit.style.setProperty('--trail-dash', `${TAIL} ${100 - TAIL}`);
+      orbit.style.setProperty('--trail-off', (TAIL - p).toFixed(2));
     };
-    const schedule = () => { clearTimeout(timer); if (inView) timer = setTimeout(() => { go((k + 1) % 4); schedule(); }, 3000); };
-    items.forEach((li, i) => li.addEventListener('click', () => { if (i !== k) go(i); schedule(); }));
+    const frame = (t) => {
+      if (last) deg = (deg + (t - last) / LAP * 360) % 360;
+      last = t;
+      setAngle(deg);
+      const n = Math.floor((deg + 2) / 90) % 4; // lights just as the dot arrives
+      if (n !== k) { k = n; light(n); }
+      raf = requestAnimationFrame(frame);
+    };
+    const start = () => { if (raf || !inView) return; last = 0; raf = requestAnimationFrame(frame); };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    // reduced motion: no gliding, just step through the four every 3.5s
+    const schedule = () => { clearTimeout(timer); if (inView) timer = setTimeout(() => { k = (k + 1) % 4; deg = k * 90; setAngle(deg); light(k); schedule(); }, 3500); };
+    items.forEach((li, i) => li.addEventListener('click', () => { k = i; deg = i * 90; setAngle(deg); light(i); if (reduce) schedule(); }));
     setAngle(0); light(0);
-    onView(orbit, (on) => { inView = on; schedule(); }, 0.35);
+    onView(orbit, (on) => { inView = on; if (reduce) schedule(); else if (on) start(); else stop(); }, 0.35);
   }
 
   // try it: one survey for all eight communities; the answer is routed to the chosen community's inbox
