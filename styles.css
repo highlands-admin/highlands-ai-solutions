@@ -7237,3 +7237,19 @@ body.lb-lock { overflow: hidden; }
 .ft .ft-copy { margin: 0; max-width: none; font-size: 0.85rem; color: #6D7889; }
 .ft-bottom { border-top: 0; padding-top: 0.25rem; }
 .ft .ft-copy { text-align: center; }
+/* Flip fix for Safari/iOS: WebKit doesn't reliably hide the turned-away face, so swap visibility at the half-way point */
+.pg-front { transform: rotateY(0deg); }
+/* Touch-capable devices (incl. touch laptops / iPads with a trackpad): keep the flip-back button available */
+@media (any-pointer: coarse) { .pg-unflip { display: grid; } }
+/* Any device: decorative glows/blurs must never cause sideways scrolling (iOS Safari needs it on the root) */
+html { overflow-x: clip; }
+.crm2-pin-glow { inset: 6% 0 -6%; }
+/* Flip timing: symmetric easing so the card is edge-on (90deg) exactly half-way through;
+   the two faces swap at that exact moment in both directions, in every browser */
+.pg-flip { transition: transform 640ms cubic-bezier(0.65, 0, 0.35, 1); }
+.pg-card:not(.is-flipped) .pg-flip { transition-duration: 460ms; }
+/* Which face shows is decided by the card's real angle (script adds .show-back past 90deg), so it is exact in
+   every browser, including Safari, and when a flip is reversed half-way */
+.pg-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pg-card:not(.show-back) .pg-back, .pg-card.show-back .pg-front { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .pg-flip { transition: none; } }

@@ -1780,7 +1780,14 @@ const fitChatWidget = () => {
   const frame = document.getElementById('seniorchat-widget');
   if (!frame) return;
   const CLOSED_HEIGHT = '110px'; // launcher card (≈66px) + its margin and shadow
-  const setOpen = (open) => { frame.style.height = open ? '' : CLOSED_HEIGHT; };
+  // Even at 110px the frame is 320px wide, but the launcher card sits at x 63–310, y 31–98 inside it.
+  // The see-through rest of the frame swallowed taps on the page behind it (on phones: the bottom of
+  // the product cards), so clip the frame to the card. Clipped-away parts don't receive taps or clicks.
+  const CLOSED_CLIP = 'inset(25px 4px 6px 57px round 16px)';
+  const setOpen = (open) => {
+    frame.style.height = open ? '' : CLOSED_HEIGHT;
+    frame.style.clipPath = open ? '' : CLOSED_CLIP;
+  };
   setOpen(false);
   window.addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data || e.data.type !== 'vsa-resize') return;
@@ -2738,10 +2745,34 @@ else fitChatWidget();
   const cards = [...document.querySelectorAll('.pg-card')];
   if (!cards.length || !cards[0].querySelector('.pg-back')) return;
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const anyHover = window.matchMedia('(any-hover: hover)');
+  // Show the face that is really turned toward the viewer: follow the card's angle frame by frame while it turns.
+  // (Safari doesn't reliably hide a turned-away face, and fixed timers go wrong when a flip is reversed half-way.)
+  const angleOf = (el) => {
+    const t = getComputedStyle(el).transform;
+    if (!t || t === 'none') return 0;
+    const m = new DOMMatrixReadOnly(t);
+    return Math.abs(Math.atan2(-m.m13, m.m11) * 180 / Math.PI);
+  };
+  const track = (card) => {
+    if (card._pgRaf) return;
+    const flip = card.querySelector('.pg-flip');
+    let settled = 0;
+    const step = () => {
+      const ang = angleOf(flip);
+      card.classList.toggle('show-back', ang > 90);
+      const target = card.classList.contains('is-flipped') ? 180 : 0;
+      settled = Math.abs(ang - target) < 0.5 ? settled + 1 : 0;
+      if (settled > 2) { card._pgRaf = 0; card.classList.toggle('show-back', target === 180); return; }
+      card._pgRaf = requestAnimationFrame(step);
+    };
+    card._pgRaf = requestAnimationFrame(step);
+  };
   const set = (card, on, viaKeys) => {
     const front = card.querySelector('.pg-front');
     const back = card.querySelector('.pg-back');
     card.classList.toggle('is-flipped', on);
+    track(card);
     front.setAttribute('aria-expanded', String(on));
     front.tabIndex = on ? -1 : 0;
     back.inert = !on;
@@ -2755,16 +2786,33 @@ else fitChatWidget();
     });
     card.querySelector('.pg-unflip').addEventListener('click', (e) => set(card, false, e.detail === 0));
     card.querySelector('.pg-back').addEventListener('keydown', (e) => { if (e.key === 'Escape') set(card, false, true); });
-    if (canHover) {
-      // mouse: flip over on hover, flip straight back when the pointer leaves
-      card.addEventListener('pointerenter', () => {
-        cards.forEach((c) => { if (c !== card && c.classList.contains('is-flipped')) set(c, false); });
-        set(card, true);
-      });
-      card.addEventListener('pointerleave', () => set(card, false));
-      card.addEventListener('focusout', (e) => { if (!card.contains(e.relatedTarget) && !card.matches(':hover')) set(card, false); });
-    }
+    // touch / pen: tapping the back (anywhere but its buttons and links) turns the card over again
+    card.querySelector('.pg-back').addEventListener('click', (e) => {
+      if (lastPointer !== 'mouse' && !e.target.closest('a, button')) set(card, false);
+    });
+    // mouse (on any device, including touch laptops and tablets with a trackpad): flip on hover, back on leave.
+    // Decided per event, so a finger tap on a hybrid device never flips and instantly un-flips.
+    // Only when some input can really hover (checked live, so it also follows DevTools device mode):
+    // phone browsers send "mouse" enter events where the last tap was after a scroll, which used to flip
+    // a card under the finger just before the real tap, so the tap turned it straight back.
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !anyHover.matches) return;
+      cards.forEach((c) => { if (c !== card && c.classList.contains('is-flipped')) set(c, false); });
+      set(card, true);
+    });
+    card.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && anyHover.matches) set(card, false); });
+    // keyboard: tabbing out of an open card turns it back. Only when focus really moves to something else
+    // (relatedTarget set): hiding the front during a tap-flip also drops focus, which must not undo the flip.
+    card.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && !card.contains(e.relatedTarget) && !card.matches(':hover')) set(card, false);
+    });
   });
+  // remember the last input type; a touch outside every card closes any open one
+  let lastPointer = canHover ? 'mouse' : 'touch';
+  document.addEventListener('pointerdown', (e) => {
+    lastPointer = e.pointerType || lastPointer;
+    if (lastPointer !== 'mouse' && !e.target.closest('.pg-card')) cards.forEach((c) => { if (c.classList.contains('is-flipped')) set(c, false); });
+  }, { passive: true });
 })();
 
 // Footer: "Back to top" scrolls smoothly to the top of the page
