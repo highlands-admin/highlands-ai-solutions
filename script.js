@@ -550,7 +550,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
 });
 
 // ==========================================================
-// Highlands CRM page (solutions/highlands-crm.html)
+// CRM page (solutions/highlands-crm.html)
 // ==========================================================
 (function crmPage() {
   if (!document.body.classList.contains('crm2-page')) return;
@@ -674,7 +674,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
       chapters.forEach((c, k) => c.classList.toggle('is-active', k === n));
       screens.forEach((s, k) => s.classList.toggle('is-active', k === n));
       dots.forEach((d, k) => d.classList.toggle('is-active', k === n));
-      if (label) label.textContent = `${story.dataset.app || 'Highlands CRM'} · ${chapters[n].dataset.label}`;
+      if (label) label.textContent = `${story.dataset.app || 'CRM'} · ${chapters[n].dataset.label}`;
     };
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver((entries) => {
@@ -685,7 +685,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   }
 })();
 
-// Highlands CRM page: motion & polish layer
+// CRM page: motion & polish layer
 (function crmMotion() {
   if (!document.body.classList.contains('crm2-page')) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -842,7 +842,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   }
 })();
 
-// Highlands Survey page: the hero survey answers itself; the service-area grid fills in
+// Surveyor page: the hero survey answers itself; the service-area grid fills in
 (function surveyPage() {
   if (!document.body.classList.contains('sv-page')) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -910,7 +910,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   }
 })();
 
-// Records Portal page
+// Digital Records Portal page
 (function recordsPage() {
   if (!document.body.classList.contains('rp-page')) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1215,7 +1215,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   }
 })();
 
-// Highlands Ordering page: the cart check, the AI judge, the rebate switch and the steps
+// Smart Ordering page: the cart check, the AI judge, the rebate switch and the steps
 (function orderingPage() {
   if (!document.body.classList.contains('or-page')) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1335,7 +1335,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   }
 })();
 
-// Highlands Hub page: the search types and filters, apps settle in, Save to Hub plays, folders filter
+// MyHub page: the search types and filters, apps settle in, Save to Hub plays, folders filter
 (function hubPage() {
   if (!document.body.classList.contains('hb-page')) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1955,7 +1955,7 @@ else fitChatWidget();
   };
 })();
 
-// Highlands Surveys page (redesign): hero pings, count-ups, the loop orbit, the try-it survey with a
+// Surveyor page (redesign): hero pings, count-ups, the loop orbit, the try-it survey with a
 // live inbox, the clickable dashboard, passwordless sign-in and the "nothing can be deleted" demo
 (function surveyRedesign() {
   if (!document.body.classList.contains('sv-page')) return;
