@@ -6863,3 +6863,21 @@ body.lb-lock { overflow: hidden; }
 .sv-page .sv2-cta .cta .cta-text { color: var(--ink); }
 .sv-page .sv2-cta .cta .cta-arrow { background: var(--brand); color: #fff; }
 .sv-page .sv2-cta .cta:hover { background: #F2FAF9; }
+
+/* CRM page: demo video flows straight on from "Why teams switch" */
+.crm2-page .crm2-shift { padding-bottom: 2.5rem; }
+.crm2-page .crm2-shift + .section-video { background: #fff; padding-top: 2.5rem; padding-bottom: 5rem; }
+.crm2-page .section-video .section-head { margin-bottom: 2.25rem; }
+@media (max-width: 720px) {
+  .crm2-page .crm2-shift { padding-bottom: 1.5rem; }
+  .crm2-page .crm2-shift + .section-video { padding-top: 1.5rem; padding-bottom: 3.5rem; }
+}
+
+/* Every pill CTA (white or navy at rest) fills green on hover, site-wide */
+.cta .cta-text { transition: left 520ms var(--ease), color 520ms var(--ease); }
+.cta .cta-arrow { transition: right 520ms var(--ease), color 520ms var(--ease), background-color 520ms var(--ease), transform 520ms var(--ease); }
+@media (hover: hover) {
+  .cta.cta.cta:hover { background: var(--brand); color: #fff; box-shadow: 0 12px 28px rgba(14, 185, 166, 0.32); }
+  .cta.cta.cta:hover .cta-text { color: #fff; }
+  .cta.cta.cta:hover .cta-arrow { background: #fff; color: var(--brand-deep); }
+}
