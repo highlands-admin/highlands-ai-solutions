@@ -625,7 +625,7 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
       ['Tour Saturday 10:30 AM', 'Warm'],
       ['Follow-up call booked', 'Hot'],
       ['Deposit received · Suite 204', 'Hot'],
-      ['Welcome home', 'Moved in'],
+      ['Moved into Suite 204', 'Moved in'],
     ];
     let i = 0;
     let timer = null;
