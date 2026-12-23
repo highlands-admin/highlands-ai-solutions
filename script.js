@@ -2665,3 +2665,110 @@ else fitChatWidget();
     onView(nd, (v) => { ts.forEach(clearTimeout); ts = []; nd.classList.remove('is-cursor', 'is-tip'); if (v) play(); }, 0.4);
   }
 })();
+
+
+// Homepage product cards: hover flips through each product's screens, a soft spotlight
+// follows the cursor and the card tilts toward it; on touch screens cards in view play slowly
+(() => {
+  const cards = [...document.querySelectorAll('.pg-card[data-imgs]')];
+  if (!cards.length) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  cards.forEach((card) => {
+    const media = card.querySelector('.pg-media');
+    const dotsEl = card.querySelector('.pg-dots');
+    const srcs = card.dataset.imgs.split('|');
+    const first = media.querySelector('img');
+    first.classList.add('pg-shot', 'is-on');
+    let shots = [first], built = false, k = 0, timer = null;
+
+    if (srcs.length > 1) {
+      const chip = document.createElement('span');
+      chip.className = 'pg-count';
+      chip.textContent = `${srcs.length} screens`;
+      media.appendChild(chip);
+      dotsEl.innerHTML = srcs.map((_, i) => `<b class="${i === 0 ? 'is-on' : ''}"></b>`).join('');
+    } else dotsEl.remove();
+
+    const build = () => {
+      if (built) return; built = true;
+      srcs.slice(1).forEach((src) => {
+        const im = document.createElement('img');
+        im.className = 'pg-shot'; im.alt = ''; im.decoding = 'async'; im.src = src;
+        im.style.objectPosition = 'top center';
+        media.insertBefore(im, dotsEl);
+        shots.push(im);
+      });
+    };
+    const show = (i) => {
+      k = i;
+      shots.forEach((im, j) => im.classList.toggle('is-on', j === i));
+      dotsEl.querySelectorAll('b').forEach((d, j) => d.classList.toggle('is-on', j === i));
+    };
+    const play = (ms) => {
+      if (srcs.length < 2 || reduce || timer) return;
+      build();
+      card.classList.add('is-playing');
+      timer = setInterval(() => show((k + 1) % shots.length), ms);
+      setTimeout(() => { if (timer) show((k + 1) % shots.length); }, 350); // start straight away
+    };
+    const stop = () => { clearInterval(timer); timer = null; card.classList.remove('is-playing'); show(0); };
+
+    if (canHover) {
+      // with a mouse the card flips to its details on hover, so the screens don't cycle
+      card.addEventListener('pointerleave', () => { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); });
+      if (!reduce) card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+        card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+        card.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
+        card.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`);
+      });
+    } else {
+      // touch: play slowly while the card is well inside the screen
+      new IntersectionObserver(([en]) => { if (en.isIntersecting) play(2200); else stop(); }, { threshold: 0.75 }).observe(card);
+    }
+  });
+})();
+
+// Homepage product cards flip: hover (mouse) or tap/click the front to see the product details on the back
+(() => {
+  const cards = [...document.querySelectorAll('.pg-card')];
+  if (!cards.length || !cards[0].querySelector('.pg-back')) return;
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const set = (card, on, viaKeys) => {
+    const front = card.querySelector('.pg-front');
+    const back = card.querySelector('.pg-back');
+    card.classList.toggle('is-flipped', on);
+    front.setAttribute('aria-expanded', String(on));
+    front.tabIndex = on ? -1 : 0;
+    back.inert = !on;
+    back.setAttribute('aria-hidden', String(!on));
+    if (viaKeys) setTimeout(() => (on ? back.querySelector('.pg-back-link') : front).focus({ preventScroll: true }), 350);
+  };
+  cards.forEach((card) => {
+    card.querySelector('.pg-front').addEventListener('click', (e) => {
+      cards.forEach((c) => { if (c !== card && c.classList.contains('is-flipped')) set(c, false); }); // one open at a time
+      set(card, true, e.detail === 0);
+    });
+    card.querySelector('.pg-unflip').addEventListener('click', (e) => set(card, false, e.detail === 0));
+    card.querySelector('.pg-back').addEventListener('keydown', (e) => { if (e.key === 'Escape') set(card, false, true); });
+    if (canHover) {
+      // mouse: flip over on hover, flip straight back when the pointer leaves
+      card.addEventListener('pointerenter', () => {
+        cards.forEach((c) => { if (c !== card && c.classList.contains('is-flipped')) set(c, false); });
+        set(card, true);
+      });
+      card.addEventListener('pointerleave', () => set(card, false));
+      card.addEventListener('focusout', (e) => { if (!card.contains(e.relatedTarget) && !card.matches(':hover')) set(card, false); });
+    }
+  });
+})();
+
+// Footer: "Back to top" scrolls smoothly to the top of the page
+document.querySelectorAll('[data-totop]').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}));
