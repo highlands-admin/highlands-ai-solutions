@@ -1910,7 +1910,7 @@ else fitChatWidget();
   const status = form.querySelector('.form-status');
   const button = form.querySelector('button[type="submit"]');
   const buttonText = button.querySelector('.cta-text');
-  const FALLBACK = 'Sorry, we couldn\u2019t send your request. Please email admin@highlands.today or call +1 (678) 313-3034.';
+  const FALLBACK = 'Sorry, we couldn\u2019t send your request. Please email admin@highlands.today or call +1 (877) 344-4452.';
 
   const showStatus = (text, kind) => { status.textContent = text; status.className = 'form-status' + (kind ? ' is-' + kind : ''); };
 

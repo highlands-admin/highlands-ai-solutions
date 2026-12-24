@@ -11,9 +11,9 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-const RECIPIENTS   = ['admin@highlands.care', 'it@highlands.care'];
+const RECIPIENTS   = ['admin@highlands.today'];
 const FROM_NAME    = 'Highlands Website';
-// Sender address. Use a domain whose mail settings (SPF) allow this server to send, so it does not land in spam.
+// Sender address. Its domain (highlands.today) must be verified in Resend, so Gmail trusts the mail.
 const FROM_ADDRESS = 'no-reply@highlands.today';
 const MIN_SECONDS  = 3;   // faster than this is suspicious: still delivered, but flagged in the subject
 
@@ -143,16 +143,76 @@ $headers = [
     'X-Mailer: Highlands website',
 ];
 
-$sent = mail(
-    implode(', ', RECIPIENTS),
-    $encodeHeader($subject),
-    $body,
-    implode("\r\n", $headers),
-    '-f' . $fromAddr
-);
+// ---- send ----
+// Preferred: Resend (authenticated and DKIM-signed, so it reliably reaches Google Workspace inboxes).
+// The API key lives in api/mail-config.php, written on the server at deploy time from the
+// RESEND_API_KEY GitHub secret (never committed). Without a key, fall back to PHP mail().
+function resend_key(): string
+{
+    $env = getenv('RESEND_API_KEY');
+    if (is_string($env) && $env !== '') return $env;
+    $file = __DIR__ . '/mail-config.php';
+    if (is_file($file)) {
+        $cfg = include $file;
+        if (is_array($cfg) && !empty($cfg['resend_key'])) return (string) $cfg['resend_key'];
+    }
+    return '';
+}
+
+function send_with_resend(string $key, array $payload): bool
+{
+    $json    = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $headers = ['Authorization: Bearer ' . $key, 'Content-Type: application/json'];
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://api.resend.com/emails');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_HTTPHEADER     => $headers,
+            CURLOPT_POSTFIELDS     => $json,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 15,
+        ]);
+        $res    = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err    = curl_error($ch);
+    } else {
+        $ctx = stream_context_create(['http' => [
+            'method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $json,
+            'timeout' => 15, 'ignore_errors' => true,
+        ]]);
+        $res    = @file_get_contents('https://api.resend.com/emails', false, $ctx);
+        $status = preg_match('#^HTTP/\S+ (\d{3})#', $http_response_header[0] ?? '', $m) ? (int) $m[1] : 0;
+        $err    = '';
+    }
+    if ($status >= 200 && $status < 300) return true;
+    error_log('demo-request: Resend failed (HTTP ' . $status . ') ' . $err . ' ' . substr((string) $res, 0, 300));
+    return false;
+}
+
+$sent = false;
+$key  = resend_key();
+if ($key !== '') {
+    $sent = send_with_resend($key, [
+        'from'     => FROM_NAME . ' <' . $fromAddr . '>',
+        'to'       => RECIPIENTS,
+        'subject'  => $subject,
+        'text'     => $body,
+        'reply_to' => [$oneLine($email)],
+    ]);
+}
+if (!$sent) {
+    $sent = mail(
+        implode(', ', RECIPIENTS),
+        $encodeHeader($subject),
+        $body,
+        implode("\r\n", $headers),
+        '-f' . $fromAddr
+    );
+}
 
 if (!$sent) {
-    error_log('demo-request: mail() failed for submission from ' . $oneLine($email));
+    error_log('demo-request: could not send submission from ' . $oneLine($email));
     respond(500, ['ok' => false, 'message' => 'We could not send your request right now.']);
 }
 
