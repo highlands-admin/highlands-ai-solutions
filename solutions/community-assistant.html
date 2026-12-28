@@ -581,7 +581,7 @@
       </div>
     </footer>
 
-    <script src="../script.js?v=75"></script>
+    <script src="../script.js?v=76"></script>
     <!-- SeniorChat Widget -->
     <style>
       #seniorchat-widget {
@@ -598,11 +598,30 @@
     </style>
     <iframe
       id="seniorchat-widget"
-      src="https://close-sales-fast.base44.app/widget?widgetId=6a168a72fe06b4006569d97f"
+      title="Chat with us"
+      src="https://chat.highlands.technology/widget?widgetId=6a168a72fe06b4006569d97f"
       allowtransparency="true"
       scrolling="no"
       onload="this.style.pointerEvents='all'">
     </iframe>
+    <script>
+      (function () {
+        var frame = document.getElementById('seniorchat-widget');
+        var collapsed = { w: 300, h: 110 };
+        var shrinkTimer;
+        function size(w, h) { frame.style.width = w + 'px'; frame.style.height = h + 'px'; }
+        window.addEventListener('message', function (e) {
+          var d = e.data;
+          if (!frame || e.origin !== 'https://chat.highlands.technology' || e.source !== frame.contentWindow) return;
+          if (!d || d.type !== 'vsa-resize') return;
+          clearTimeout(shrinkTimer);
+          if (d.open) { size(320, 560); return; }
+          if (d.width > 0 && d.height > 0) collapsed = { w: Math.min(d.width, 320), h: Math.min(d.height, 560) };
+          // Let the close animation finish before shrinking.
+          shrinkTimer = setTimeout(function () { size(collapsed.w, collapsed.h); }, 250);
+        });
+      })();
+    </script>
     <!-- End SeniorChat Widget -->
   </body>
 </html>
