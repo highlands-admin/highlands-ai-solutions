@@ -1771,32 +1771,6 @@ document.querySelectorAll('.nav-mega').forEach((menu) => {
   });
 })();
 
-/* ===== SeniorChat widget: shrink its frame to the launcher while closed =====
-   The widget's iframe is 320×560 and transparent, so while the chat is closed it
-   silently blocks clicks on anything in the bottom-right corner of the page.
-   The widget posts {type: 'vsa-resize', open} when it opens/closes; size the frame to match. */
-// script.js is included before the widget's <iframe>, so wait for the whole document.
-const fitChatWidget = () => {
-  const frame = document.getElementById('seniorchat-widget');
-  if (!frame) return;
-  const CLOSED_HEIGHT = '110px'; // launcher card (≈66px) + its margin and shadow
-  // Even at 110px the frame is 320px wide, but the launcher card sits at x 63–310, y 31–98 inside it.
-  // The see-through rest of the frame swallowed taps on the page behind it (on phones: the bottom of
-  // the product cards), so clip the frame to the card. Clipped-away parts don't receive taps or clicks.
-  const CLOSED_CLIP = 'inset(25px 4px 6px 57px round 16px)';
-  const setOpen = (open) => {
-    frame.style.height = open ? '' : CLOSED_HEIGHT;
-    frame.style.clipPath = open ? '' : CLOSED_CLIP;
-  };
-  setOpen(false);
-  window.addEventListener('message', (e) => {
-    if (e.source !== frame.contentWindow || !e.data || e.data.type !== 'vsa-resize') return;
-    setOpen(!!e.data.open);
-  });
-};
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fitChatWidget);
-else fitChatWidget();
-
 /* ===== Demo request form: validation =====
    Checks every field on blur and on submit, shows a red message under any field that is wrong,
    and clears it as soon as the value becomes valid. */
